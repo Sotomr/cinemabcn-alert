@@ -1,17 +1,27 @@
 {
-  "fetched_at": "2026-11-27T18:32:59.638609+00:00",
+  "fetched_at": "2026-11-28T17:15:30.416115+00:00",
   "films": [
+    {
+      "cinema": "Espai Texas",
+      "title": "11",
+      "url": "https://espaitexas.cat/pelicula/11/",
+      "source_section": "cartellera-cinema",
+      "shows": [
+        {
+          "datetime": "20261129 20:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 4.5 <a href=\"https://www.imdb.com/title/tt1712159/\">IMDb</a>"
+    },
     {
       "cinema": "Espai Texas",
       "title": "CITES: LA PEL·LÍCULA",
       "url": "https://espaitexas.cat/pelicula/cites-la-pel%c2%b7licula/",
       "source_section": "cartellera-cinema",
       "shows": [
-        {
-          "datetime": "20261127 18:30",
-          "room": null,
-          "language": null
-        },
         {
           "datetime": "20261128 18:15",
           "room": null,
@@ -52,16 +62,6 @@
       "url": "https://espaitexas.cat/pelicula/festival-omnium-de-cinema/",
       "source_section": "cartellera-cinema",
       "shows": [
-        {
-          "datetime": "20261127 18:00",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261127 20:30",
-          "room": null,
-          "language": null
-        },
         {
           "datetime": "20261128 17:30",
           "room": null,
@@ -118,11 +118,6 @@
       "source_section": "cartellera-cinema",
       "shows": [
         {
-          "datetime": "20261127 20:15",
-          "room": null,
-          "language": null
-        },
-        {
           "datetime": "20261128 20:15",
           "room": null,
           "language": null
@@ -158,6 +153,23 @@
     },
     {
       "cinema": "Filmoteca",
+      "title": "A Question of Silence | A Bad (K)Night | Daisy Doodad’s Dial (Marleen Gorris, 1982)",
+      "url": "https://www.filmoteca.cat/web/ca/film/question-silence-bad-knight-daisy-doodads-dial",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261129 20:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Marleen Gorris, 1982"
+      ],
+      "rating": null
+    },
+    {
+      "cinema": "Filmoteca",
       "title": "Altar (Rita Azevedo Gomes, 2003)",
       "url": "https://www.filmoteca.cat/web/ca/film/altar",
       "source_section": "agenda-setmanal",
@@ -175,29 +187,12 @@
     },
     {
       "cinema": "Filmoteca",
-      "title": "Correspondências (Rita Azevedo Gomes, 2016)",
-      "url": "https://www.filmoteca.cat/web/ca/film/correspondencias",
-      "source_section": "agenda-setmanal",
-      "shows": [
-        {
-          "datetime": "20261127 20:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [
-        "Rita Azevedo Gomes, 2016"
-      ],
-      "rating": "★ 6.6 <a href=\"https://www.imdb.com/title/tt5921198/\">IMDb</a>"
-    },
-    {
-      "cinema": "Filmoteca",
       "title": "Ernest i Celestine: Contes d'hivern (Ernest et Célestine en hiver)",
       "url": "https://www.filmoteca.cat/web/ca/film/ernest-i-celestine-contes-dhivern-0",
       "source_section": "agenda-setmanal",
       "shows": [
         {
-          "datetime": "20261128 17:00",
+          "datetime": "20261129 17:00",
           "room": null,
           "language": null
         }
@@ -209,37 +204,20 @@
     },
     {
       "cinema": "Filmoteca",
-      "title": "La mort de Danton (Alice Diop, 2011)",
-      "url": "https://www.filmoteca.cat/web/ca/film/la-mort-de-danton",
+      "title": "O Trio em Mi Bemoll (El trio en mi bemoll)",
+      "url": "https://www.filmoteca.cat/web/ca/film/o-trio-em-mi-bemoll",
       "source_section": "agenda-setmanal",
       "shows": [
         {
-          "datetime": "20261127 21:30",
+          "datetime": "20261129 18:00",
           "room": null,
           "language": null
         }
       ],
       "labels": [
-        "Alice Diop, 2011"
+        "Rita Azevedo Gomes, 2022"
       ],
-      "rating": null
-    },
-    {
-      "cinema": "Filmoteca",
-      "title": "Nous (Alice Diop, 2021)",
-      "url": "https://www.filmoteca.cat/web/ca/film/nous",
-      "source_section": "agenda-setmanal",
-      "shows": [
-        {
-          "datetime": "20261128 18:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [
-        "Alice Diop, 2021"
-      ],
-      "rating": "★ 6.2 <a href=\"https://www.imdb.com/title/tt14038600/\">IMDb</a>"
+      "rating": "★ 7.5 <a href=\"https://www.imdb.com/title/tt17555654/\">IMDb</a>"
     },
     {
       "cinema": "Filmoteca",
@@ -259,54 +237,41 @@
       "rating": "★ 7.1 <a href=\"https://www.imdb.com/title/tt0041931/\">IMDb</a>"
     },
     {
-      "cinema": "Maldà",
-      "title": "El arte sencillo (VOE)",
-      "url": "https://www.cinemamalda.com/el-arte-sencillo/",
-      "source_section": "cartelera-dia-dia",
+      "cinema": "Filmoteca",
+      "title": "Vida en sombras (Llorenç Llobet Gràcia, 1948)",
+      "url": "https://www.filmoteca.cat/web/ca/film/vida-en-sombras",
+      "source_section": "agenda-setmanal",
       "shows": [
         {
-          "datetime": "20261128 12:15",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261129 12:15",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261130 19:00",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261201 19:10",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261203 16:45",
+          "datetime": "20261129 21:00",
           "room": null,
           "language": null
         }
       ],
-      "labels": [],
-      "rating": null
+      "labels": [
+        "Llorenç Llobet Gràcia, 1948"
+      ],
+      "rating": "★ 7.2 <a href=\"https://www.imdb.com/title/tt0040942/\">IMDb</a>"
     },
     {
       "cinema": "Phenomena",
-      "title": "EL AVIADOR (Proyección en 35 mm y VOSE) The Aviator",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=923",
+      "title": "LA ODISEA (Proyección en 70 mm, DTS y VOSE) The Odyssey",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=2964",
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261128 15:25",
+          "datetime": "20261129 18:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261209 18:00",
           "room": null,
           "language": null
         }
       ],
       "labels": [],
-      "rating": "★ 7.2 <a href=\"https://www.imdb.com/title/tt0338751/\">IMDb</a>"
+      "rating": "★ 8.0 <a href=\"https://www.imdb.com/title/tt33764258/\">IMDb</a>"
     },
     {
       "cinema": "Phenomena",
@@ -315,11 +280,6 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261127 22:30",
-          "room": null,
-          "language": null
-        },
-        {
           "datetime": "20261128 21:20",
           "room": null,
           "language": null
@@ -327,6 +287,21 @@
       ],
       "labels": [],
       "rating": null
+    },
+    {
+      "cinema": "Phenomena",
+      "title": "T2 TRAINSPOTTING (Proyección en VOSE) T2 Trainspotting",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=279",
+      "source_section": "cartelera",
+      "shows": [
+        {
+          "datetime": "20261129 21:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 6.9 <a href=\"https://www.imdb.com/title/tt2763304/\">IMDb</a>"
     },
     {
       "cinema": "Phenomena",
@@ -349,11 +324,6 @@
       "url": "https://phenomena-experience.com/index?pag=ficha&evento=3021",
       "source_section": "cartelera",
       "shows": [
-        {
-          "datetime": "20261127 20:00",
-          "room": null,
-          "language": null
-        },
         {
           "datetime": "20261128 18:50",
           "room": null,
@@ -380,7 +350,7 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261127 22:30",
+          "datetime": "20261128 22:30",
           "room": null,
           "language": "subtitulada"
         }
@@ -395,17 +365,17 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261127 16:00",
+          "datetime": "20261128 16:00",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261127 18:10",
+          "datetime": "20261128 18:10",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261127 20:20",
+          "datetime": "20261128 20:20",
           "room": null,
           "language": "Castellano"
         }
@@ -420,17 +390,17 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261127 15:50",
+          "datetime": "20261128 15:50",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261127 18:05",
+          "datetime": "20261128 18:05",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261127 20:20",
+          "datetime": "20261128 20:20",
           "room": null,
           "language": "Castellano"
         }
@@ -445,17 +415,17 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261127 18:30",
+          "datetime": "20261128 18:30",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261127 20:23",
+          "datetime": "20261128 20:23",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261127 22:20",
+          "datetime": "20261128 22:20",
           "room": null,
           "language": "Castellano"
         }
@@ -470,17 +440,17 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261127 16:00",
+          "datetime": "20261128 16:00",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261127 19:00",
+          "datetime": "20261128 19:00",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261127 22:00",
+          "datetime": "20261128 22:00",
           "room": null,
           "language": "Castellano"
         }
@@ -495,23 +465,23 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261127 16:00",
+          "datetime": "20261128 16:00",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261127 19:00",
+          "datetime": "20261128 19:00",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261127 22:00",
+          "datetime": "20261128 22:00",
           "room": null,
           "language": "subtitulada"
         }
       ],
       "labels": [],
-      "rating": "★ 7.8 <a href=\"https://www.imdb.com/title/tt32558705/\">IMDb</a>"
+      "rating": "★ 7.7 <a href=\"https://www.imdb.com/title/tt32558705/\">IMDb</a>"
     },
     {
       "cinema": "Renoir Floridablanca",
@@ -520,23 +490,23 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261127 15:50",
+          "datetime": "20261128 15:50",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261127 18:00",
+          "datetime": "20261128 18:00",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261127 22:30",
+          "datetime": "20261128 22:30",
           "room": null,
           "language": "Castellano"
         }
       ],
       "labels": [],
-      "rating": "★ 7.2 <a href=\"https://www.imdb.com/title/tt37729109/\">IMDb</a>"
+      "rating": "★ 7.4 <a href=\"https://www.imdb.com/title/tt37729109/\">IMDb</a>"
     },
     {
       "cinema": "Renoir Floridablanca",
@@ -545,17 +515,12 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261127 16:00",
+          "datetime": "20261128 16:00",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261127 20:30",
-          "room": null,
-          "language": "subtitulada"
-        },
-        {
-          "datetime": "20261127 22:35",
+          "datetime": "20261128 20:30",
           "room": null,
           "language": "subtitulada"
         }
@@ -570,22 +535,22 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261127 15:50",
+          "datetime": "20261128 15:50",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261127 18:00",
+          "datetime": "20261128 18:00",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261127 20:10",
+          "datetime": "20261128 20:10",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261127 22:20",
+          "datetime": "20261128 22:20",
           "room": null,
           "language": "subtitulada"
         }
@@ -594,19 +559,224 @@
       "rating": "★ 7.9 <a href=\"https://www.imdb.com/title/tt15799564/\">IMDb</a>"
     },
     {
-      "cinema": "Espai Texas",
-      "title": "11",
-      "url": "https://espaitexas.cat/pelicula/11/",
-      "source_section": "cartellera-cinema",
+      "cinema": "Zumzeig",
+      "title": "Glass Bottom Ferry",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/glass-bottom-ferry/",
+      "source_section": "calendari",
       "shows": [
         {
-          "datetime": "20261129 20:30",
+          "datetime": "20261128 19:00",
           "room": null,
           "language": null
         }
       ],
       "labels": [],
-      "rating": "★ 4.5 <a href=\"https://www.imdb.com/title/tt1712159/\">IMDb</a>"
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Jaleos",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/jaleos/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261114 21:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261116 21:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261117 12:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261117 19:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261118 22:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261119 21:45",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261122 17:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261123 21:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261124 21:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261125 12:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261128 17:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261130 12:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261202 17:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261206 21:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261208 17:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "La libertad doble",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/la-libertad-doble/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261127 19:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261128 21:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261129 19:15",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261201 12:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261202 21:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261206 17:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261208 21:15",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261209 17:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 7.0 <a href=\"https://www.imdb.com/title/tt33037660/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Los Cangrejos",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/los-cangrejos/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261129 17:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Rose",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/rose/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261120 21:15",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261121 22:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261122 19:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261124 12:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261125 17:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261126 21:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261129 21:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261202 12:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261203 21:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 7.6 <a href=\"https://www.imdb.com/title/tt25399154/\">IMDb</a>"
     },
     {
       "cinema": "Espai Texas",
@@ -813,169 +983,6 @@
         },
         {
           "datetime": "20261203 17:45",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": null
-    },
-    {
-      "cinema": "Filmoteca",
-      "title": "A Question of Silence | A Bad (K)Night | Daisy Doodad’s Dial (Marleen Gorris, 1982)",
-      "url": "https://www.filmoteca.cat/web/ca/film/question-silence-bad-knight-daisy-doodads-dial",
-      "source_section": "agenda-setmanal",
-      "shows": [
-        {
-          "datetime": "20261129 20:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [
-        "Marleen Gorris, 1982"
-      ],
-      "rating": null
-    },
-    {
-      "cinema": "Filmoteca",
-      "title": "Ernest i Celestine: Contes d'hivern (Ernest et Célestine en hiver)",
-      "url": "https://www.filmoteca.cat/web/ca/film/ernest-i-celestine-contes-dhivern-0",
-      "source_section": "agenda-setmanal",
-      "shows": [
-        {
-          "datetime": "20261129 17:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [
-        "Julien Chheng, Jean-Christophe Roger, 2017"
-      ],
-      "rating": "★ 8.0 <a href=\"https://www.imdb.com/title/tt10443634/\">IMDb</a>"
-    },
-    {
-      "cinema": "Filmoteca",
-      "title": "O Trio em Mi Bemoll (El trio en mi bemoll)",
-      "url": "https://www.filmoteca.cat/web/ca/film/o-trio-em-mi-bemoll",
-      "source_section": "agenda-setmanal",
-      "shows": [
-        {
-          "datetime": "20261129 18:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [
-        "Rita Azevedo Gomes, 2022"
-      ],
-      "rating": "★ 7.5 <a href=\"https://www.imdb.com/title/tt17555654/\">IMDb</a>"
-    },
-    {
-      "cinema": "Filmoteca",
-      "title": "Vida en sombras (Llorenç Llobet Gràcia, 1948)",
-      "url": "https://www.filmoteca.cat/web/ca/film/vida-en-sombras",
-      "source_section": "agenda-setmanal",
-      "shows": [
-        {
-          "datetime": "20261129 21:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [
-        "Llorenç Llobet Gràcia, 1948"
-      ],
-      "rating": "★ 7.2 <a href=\"https://www.imdb.com/title/tt0040942/\">IMDb</a>"
-    },
-    {
-      "cinema": "Maldà",
-      "title": "Barcelona Queer Film Festival (VOSE)",
-      "url": "https://www.cinemamalda.com/barcelona-queer-film-festival/",
-      "source_section": "cartelera-dia-dia",
-      "shows": [],
-      "labels": [],
-      "rating": null
-    },
-    {
-      "cinema": "Maldà",
-      "title": "CARNET DEL CINEMA MALDÀ 2027",
-      "url": "https://www.cinemamalda.com/carnet-del-cinema-malda-2027/",
-      "source_section": "cartelera-dia-dia",
-      "shows": [],
-      "labels": [],
-      "rating": null
-    },
-    {
-      "cinema": "Maldà",
-      "title": "Cartelera día a día",
-      "url": "https://www.cinemamalda.com/cartelera-dia-a-dia/",
-      "source_section": "cartelera-dia-dia",
-      "shows": [],
-      "labels": [],
-      "rating": null
-    },
-    {
-      "cinema": "Maldà",
-      "title": "Cine sénior",
-      "url": "https://www.cinemamalda.com/cine-senior/",
-      "source_section": "cartelera-dia-dia",
-      "shows": [],
-      "labels": [],
-      "rating": null
-    },
-    {
-      "cinema": "Maldà",
-      "title": "Corren las liebres (VOE)",
-      "url": "https://www.cinemamalda.com/corren-las-liebres/",
-      "source_section": "cartelera-dia-dia",
-      "shows": [],
-      "labels": [],
-      "rating": null
-    },
-    {
-      "cinema": "Maldà",
-      "title": "Kotodama, el camino del espejo (VOSE)",
-      "url": "https://www.cinemamalda.com/kotodama-el-camino-del-espejo/",
-      "source_section": "cartelera-dia-dia",
-      "shows": [
-        {
-          "datetime": "20261130 17:45",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261201 17:50",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": null
-    },
-    {
-      "cinema": "Maldà",
-      "title": "Redención (Doblada al català)",
-      "url": "https://www.cinemamalda.com/redencion/",
-      "source_section": "cartelera-dia-dia",
-      "shows": [
-        {
-          "datetime": "20261130 14:30",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": "★ 6.2 <a href=\"https://www.imdb.com/title/tt1893256/\">IMDb</a>"
-    },
-    {
-      "cinema": "Maldà",
-      "title": "Un hombre en un puente (VOE)",
-      "url": "https://www.cinemamalda.com/un-hombre-en-un-puente/",
-      "source_section": "cartelera-dia-dia",
-      "shows": [
-        {
-          "datetime": "20261130 15:45",
           "room": null,
           "language": null
         }
@@ -1244,6 +1251,30 @@
     },
     {
       "cinema": "Phenomena",
+      "title": "EL AVIADOR (Proyección en 35 mm y VOSE) The Aviator",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=923",
+      "source_section": "cartelera",
+      "shows": [],
+      "labels": [],
+      "rating": "★ 7.2 <a href=\"https://www.imdb.com/title/tt0338751/\">IMDb</a>"
+    },
+    {
+      "cinema": "Phenomena",
+      "title": "EL PROYECTO DE LA BRUJA DE BLAIR (Proyección en 35mm y VOSE) The Blair Witch Project",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=354",
+      "source_section": "cartelera",
+      "shows": [
+        {
+          "datetime": "20261207 15:15",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 6.4 <a href=\"https://www.imdb.com/title/tt0185937/\">IMDb</a>"
+    },
+    {
+      "cinema": "Phenomena",
       "title": "EL QUIMÉRICO INQUILINO (Proyección en VOSE) Le Locataire",
       "url": "https://phenomena-experience.com/index?pag=ficha&evento=2992",
       "source_section": "cartelera",
@@ -1274,15 +1305,6 @@
     },
     {
       "cinema": "Phenomena",
-      "title": "JOHNNY MNEMONIC (Proyección en 35mm y VOSE) Johnny Mnemonic",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=1557",
-      "source_section": "cartelera",
-      "shows": [],
-      "labels": [],
-      "rating": "★ 5.8 <a href=\"https://www.imdb.com/title/tt0113481/\">IMDb</a>"
-    },
-    {
-      "cinema": "Phenomena",
       "title": "L.A. CONFIDENTIAL (Proyección en 35 mm y VOSE) L.A. Confidential",
       "url": "https://phenomena-experience.com/index?pag=ficha&evento=1593",
       "source_section": "cartelera",
@@ -1295,26 +1317,6 @@
       ],
       "labels": [],
       "rating": "★ 7.8 <a href=\"https://www.imdb.com/title/tt0119488/\">IMDb</a>"
-    },
-    {
-      "cinema": "Phenomena",
-      "title": "LA ODISEA (Proyección en 70 mm, DTS y VOSE) The Odyssey",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=2964",
-      "source_section": "cartelera",
-      "shows": [
-        {
-          "datetime": "20261129 18:00",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261209 18:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": "★ 8.0 <a href=\"https://www.imdb.com/title/tt33764258/\">IMDb</a>"
     },
     {
       "cinema": "Phenomena",
@@ -1345,6 +1347,36 @@
       ],
       "labels": [],
       "rating": "★ 7.8 <a href=\"https://www.imdb.com/title/tt0079470/\">IMDb</a>"
+    },
+    {
+      "cinema": "Phenomena",
+      "title": "LAS AVENTURAS DEL BARON MÜNCHAUSEN (Proyección en 4K y VOSE)",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=3051",
+      "source_section": "cartelera",
+      "shows": [
+        {
+          "datetime": "20261209 15:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 7.0 <a href=\"https://www.imdb.com/title/tt0096764/\">IMDb</a>"
+    },
+    {
+      "cinema": "Phenomena",
+      "title": "MALDITOS BASTARDOS (Proyección en 35mm y VOSE) Inglorious bastards",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=1941",
+      "source_section": "cartelera",
+      "shows": [
+        {
+          "datetime": "20261207 12:15",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 8.2 <a href=\"https://www.imdb.com/title/tt0361748/\">IMDb</a>"
     },
     {
       "cinema": "Phenomena",
@@ -1729,22 +1761,7 @@
         }
       ],
       "labels": [],
-      "rating": "★ 7.6 <a href=\"https://www.imdb.com/title/tt38773219/\">IMDb</a>"
-    },
-    {
-      "cinema": "Phenomena",
-      "title": "T2 TRAINSPOTTING (Proyección en VOSE) T2 Trainspotting",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=279",
-      "source_section": "cartelera",
-      "shows": [
-        {
-          "datetime": "20261129 21:30",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": "★ 6.9 <a href=\"https://www.imdb.com/title/tt2763304/\">IMDb</a>"
+      "rating": "★ 7.5 <a href=\"https://www.imdb.com/title/tt38773219/\">IMDb</a>"
     },
     {
       "cinema": "Phenomena",
@@ -1775,6 +1792,1061 @@
       ],
       "labels": [],
       "rating": "★ 7.7 <a href=\"https://www.imdb.com/title/tt0166896/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "10mo Aniversario de la Cooperativa: Concierto emmagatzematge",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/10mo-aniversario-de-la-cooperativa-concierto-emmagatzematge/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261108 20:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "10mo Aniversario de la Cooperativa: Concierto MC CRYING CROC",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/10mo-aniversario-de-la-cooperativa-concierto-mc-crying-croc/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261107 20:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "10mo Aniversario de la Cooperativa: El año del descubrimiento",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/10mo-aniversario-de-la-cooperativa-el-ano-del-descubrimiento/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261106 20:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "10mo Aniversario de la Cooperativa: Un trato brillante",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/10mo-aniversario-de-la-cooperativa-un-trato-brillante/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261107 16:15",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "A tu lado",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/a-tu-lado/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261209 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 6.8 <a href=\"https://www.imdb.com/title/tt3463018/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Amazonia: Relatos de abundancia",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/amazonia-relatos-de-abundancia/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261121 18:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Animalades de cine",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/animalades-de-cine/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261115 17:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 6.0 <a href=\"https://www.themoviedb.org/movie/619403\">TMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Animals bestials",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/animals-bestials/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261107 17:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Art, Chaos, Riot",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/art-chaos-riot/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261215 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "As cidades e as trocas",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/as-cidades-e-as-trocas/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261119 18:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 5.0 <a href=\"https://www.imdb.com/title/tt3957410/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Benigno",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/benigno/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261115 21:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Biodiversitat i cinema al Líban",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/biodiversitat-i-cinema-al-liban/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261112 17:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Black Burns Fast",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/black-burns-fast/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261204 19:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 7.0 <a href=\"https://www.imdb.com/title/tt39210294/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Blue Heron",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/blue-heron/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261104 17:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261105 21:15",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 6.6 <a href=\"https://www.imdb.com/title/tt32252801/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Cinema MER: Khartoum",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/khartoum/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261116 18:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Cinema MER: Shadow Game",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/cinema-mer-shadow-game/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261130 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Club Kid",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/club-kid/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261204 21:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261205 21:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261206 19:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261207 21:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261208 18:45",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261209 11:45",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261209 21:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261210 21:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 7.9 <a href=\"https://www.imdb.com/title/tt38058097/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Coded Bias",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/coded-bias/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261113 15:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 6.9 <a href=\"https://www.imdb.com/title/tt11394170/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Curts llatins: Arrels, aromes i color",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/curts-llatins-arrels-aromes-i-color/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261114 17:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Dans les plis de l’Histoire: des récits murmurés",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/dans-les-plis-de-lhistoire-des-recits-murmures/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261115 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Desig i experimentació al cinema lèsbic",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/desig-i-experimentacio-al-cinema-lesbic/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261216 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Deuses de pedra",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/deuses-de-pedra/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261112 21:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Dones muntanya",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/dones-muntanya/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261201 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Downriver a Tiger",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/downriver-a-tiger-sesion/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261126 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Dream of Another Summer",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/dream-of-another-summer/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261113 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "El día que ella volvió",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/el-dia-que-ella-volvio/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261212 17:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 5.9 <a href=\"https://www.imdb.com/title/tt39368030/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "El gran somiatge",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/el-gran-somiatge/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261121 17:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "El tren fluvial",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/el-tren-fluvial/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261120 17:15",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261122 21:15",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261123 12:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261125 18:45",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261201 21:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Ensueño líquido",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/ensueno-liquido/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261205 18:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Festival Òmnium de Cinema: La família a escena",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/festival-omnium-de-cinema-la-familia-a-escena/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261207 18:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Fomos ficando sós",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/fomos-ficando-sos/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261202 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Krakatoa",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/krakatoa/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261107 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 6.0 <a href=\"https://www.imdb.com/title/tt38773523/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "La belle année",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/la-belle-annee/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261205 19:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "La bola negra",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/la-bola-negra/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261103 18:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261104 11:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261104 20:45",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261110 11:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261116 11:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 7.9 <a href=\"https://www.imdb.com/title/tt35511966/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "La carn",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/la-carn-1/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261124 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "La deriva",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/la-deriva/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261103 21:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "La memòria de les imatges",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/la-memoria-de-les-imatges/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261203 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "La risa y la navaja",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/la-risa-y-la-navaja-version-integral/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261101 17:45",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 7.1 <a href=\"https://www.imdb.com/title/tt36642485/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "La salamandre",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/la-salamandre/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261118 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 6.7 <a href=\"https://www.imdb.com/title/tt0067701/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Las Casas en Mí",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/las-casas-en-mi/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261127 21:15",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Lejos de los árboles",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/lejos-de-los-arboles/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261211 21:15",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 6.2 <a href=\"https://www.imdb.com/title/tt0164722/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Lens Dans #4: La dansa a la pantalla",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/lens-dans-4-la-dansa-a-la-pantalla/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261112 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Lo demás es ruido",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/lo-demas-es-ruido/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261120 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "L’Emilie i el secret de les tempestes",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/lemilie-i-el-secret-de-les-tempestes/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261101 16:15",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Mare’s Nest",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/mares-nest/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261114 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 7.0 <a href=\"https://www.imdb.com/title/tt37537649/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Metamorfosis",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/metamorfosis/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261204 18:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 4.6 <a href=\"https://www.imdb.com/title/tt0431265/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Mon ami",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/mon-ami/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261108 21:15",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 6.5 <a href=\"https://www.imdb.com/title/tt1838601/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Narcisa Hirsch: Cine experimental",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/narcisa-hirsch-cine-experimental/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261117 21:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Narcisa Hirsch: Performances y happenings",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/narcisa-hirsch-performances-y-happenings/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261118 12:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Naza",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/naza/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261102 21:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261103 12:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261104 19:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261109 11:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261109 21:45",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261110 19:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261118 17:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 8.0 <a href=\"https://www.imdb.com/title/tt44766123/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Puedes verlo todo",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/puedes-verlo-todo/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261126 11:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261225 17:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261225 20:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261226 17:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261226 20:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261227 17:15",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261227 20:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 8.5 <a href=\"https://www.imdb.com/title/tt45368240/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Putxs en pantalla: Retratos de intimidad, violencias en disputa",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/putxs-en-pantalla-retratos-de-intimidad-violencias-en-disputa/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261217 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Quan un riu esdevé el mar",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/quan-un-riu-esdeve-el-mar/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261125 20:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 10.0 <a href=\"https://www.imdb.com/title/tt37504700/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Ruega por nosotras",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/ruega-por-nosotras/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261106 18:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261107 21:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261108 18:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261110 20:45",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261112 11:45",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261119 11:45",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 7.4 <a href=\"https://www.imdb.com/title/tt37729109/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Sem terra: La lluita per la terra al Brasil",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/sem-terra-lluita-terra-brasil/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261105 19:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261214 21:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Siemprevivas",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/siemprevivas-zumzeig/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261127 17:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "The Sky Trembles and the Earth Is Afraid and the Two Eyes Are Not Brothers",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/the-sky-trembles-and-the-earth-is-afraid-and-the-two-eyes-are-not-brothers/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261113 21:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 7.1 <a href=\"https://www.imdb.com/title/tt4881172/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Un món capgirat",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/un-mon-capgirat/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261108 17:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Éxodo climático",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/exodo-climatico/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261123 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 7.0 <a href=\"https://www.imdb.com/title/tt12790168/\">IMDb</a>"
     }
   ]
 }
