@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-11-28T17:15:30.416115+00:00",
+  "fetched_at": "2026-11-29T17:15:54.999485+00:00",
   "films": [
     {
       "cinema": "Espai Texas",
@@ -18,20 +18,25 @@
     },
     {
       "cinema": "Espai Texas",
+      "title": "CICLE ARTEC",
+      "url": "https://espaitexas.cat/pelicula/cicle-artec/",
+      "source_section": "cartellera-cinema",
+      "shows": [
+        {
+          "datetime": "20261130 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Espai Texas",
       "title": "CITES: LA PEL·LÍCULA",
       "url": "https://espaitexas.cat/pelicula/cites-la-pel%c2%b7licula/",
       "source_section": "cartellera-cinema",
       "shows": [
-        {
-          "datetime": "20261128 18:15",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261129 16:00",
-          "room": null,
-          "language": null
-        },
         {
           "datetime": "20261130 18:30",
           "room": null,
@@ -58,20 +63,35 @@
     },
     {
       "cinema": "Espai Texas",
+      "title": "CRONOS",
+      "url": "https://espaitexas.cat/pelicula/cronos/",
+      "source_section": "cartellera-cinema",
+      "shows": [
+        {
+          "datetime": "20261130 16:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261202 16:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261203 16:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 6.7 <a href=\"https://www.imdb.com/title/tt0104029/\">IMDb</a>"
+    },
+    {
+      "cinema": "Espai Texas",
       "title": "FESTIVAL ÒMNIUM DE CINEMA",
       "url": "https://espaitexas.cat/pelicula/festival-omnium-de-cinema/",
       "source_section": "cartellera-cinema",
       "shows": [
-        {
-          "datetime": "20261128 17:30",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261128 20:00",
-          "room": null,
-          "language": null
-        },
         {
           "datetime": "20261129 17:00",
           "room": null,
@@ -87,11 +107,6 @@
       "url": "https://espaitexas.cat/pelicula/la-invasio-dels-barbars/",
       "source_section": "cartellera-cinema",
       "shows": [
-        {
-          "datetime": "20261128 16:00",
-          "room": null,
-          "language": null
-        },
         {
           "datetime": "20261129 18:00",
           "room": null,
@@ -113,15 +128,25 @@
     },
     {
       "cinema": "Espai Texas",
+      "title": "LA VIOLINISTA",
+      "url": "https://espaitexas.cat/pelicula/la-violinista/",
+      "source_section": "cartellera-cinema",
+      "shows": [
+        {
+          "datetime": "20261130 16:15",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 5.9 <a href=\"https://www.imdb.com/title/tt6387506/\">IMDb</a>"
+    },
+    {
+      "cinema": "Espai Texas",
       "title": "SANGUINE",
       "url": "https://espaitexas.cat/pelicula/sanguine/",
       "source_section": "cartellera-cinema",
       "shows": [
-        {
-          "datetime": "20261128 20:15",
-          "room": null,
-          "language": null
-        },
         {
           "datetime": "20261129 20:15",
           "room": null,
@@ -152,6 +177,21 @@
       "rating": "★ 5.4 <a href=\"https://www.imdb.com/title/tt37799273/\">IMDb</a>"
     },
     {
+      "cinema": "Espai Texas",
+      "title": "SNOWPIERCER",
+      "url": "https://espaitexas.cat/pelicula/snowpiercer/",
+      "source_section": "cartellera-cinema",
+      "shows": [
+        {
+          "datetime": "20261130 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 5.0 <a href=\"https://www.imdb.com/title/tt4481854/\">IMDb</a>"
+    },
+    {
       "cinema": "Filmoteca",
       "title": "A Question of Silence | A Bad (K)Night | Daisy Doodad’s Dial (Marleen Gorris, 1982)",
       "url": "https://www.filmoteca.cat/web/ca/film/question-silence-bad-knight-daisy-doodads-dial",
@@ -167,74 +207,6 @@
         "Marleen Gorris, 1982"
       ],
       "rating": null
-    },
-    {
-      "cinema": "Filmoteca",
-      "title": "Altar (Rita Azevedo Gomes, 2003)",
-      "url": "https://www.filmoteca.cat/web/ca/film/altar",
-      "source_section": "agenda-setmanal",
-      "shows": [
-        {
-          "datetime": "20261128 21:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [
-        "Rita Azevedo Gomes, 2003"
-      ],
-      "rating": "★ 4.9 <a href=\"https://www.imdb.com/title/tt3484800/\">IMDb</a>"
-    },
-    {
-      "cinema": "Filmoteca",
-      "title": "Ernest i Celestine: Contes d'hivern (Ernest et Célestine en hiver)",
-      "url": "https://www.filmoteca.cat/web/ca/film/ernest-i-celestine-contes-dhivern-0",
-      "source_section": "agenda-setmanal",
-      "shows": [
-        {
-          "datetime": "20261129 17:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [
-        "Julien Chheng, Jean-Christophe Roger, 2017"
-      ],
-      "rating": "★ 8.0 <a href=\"https://www.imdb.com/title/tt10443634/\">IMDb</a>"
-    },
-    {
-      "cinema": "Filmoteca",
-      "title": "O Trio em Mi Bemoll (El trio en mi bemoll)",
-      "url": "https://www.filmoteca.cat/web/ca/film/o-trio-em-mi-bemoll",
-      "source_section": "agenda-setmanal",
-      "shows": [
-        {
-          "datetime": "20261129 18:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [
-        "Rita Azevedo Gomes, 2022"
-      ],
-      "rating": "★ 7.5 <a href=\"https://www.imdb.com/title/tt17555654/\">IMDb</a>"
-    },
-    {
-      "cinema": "Filmoteca",
-      "title": "Stromboli, terra di Dio (Stromboli)",
-      "url": "https://www.filmoteca.cat/web/ca/film/stromboli-terra-di-dio",
-      "source_section": "agenda-setmanal",
-      "shows": [
-        {
-          "datetime": "20261128 20:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [
-        "Roberto Rossellini, 1949"
-      ],
-      "rating": "★ 7.1 <a href=\"https://www.imdb.com/title/tt0041931/\">IMDb</a>"
     },
     {
       "cinema": "Filmoteca",
@@ -255,32 +227,27 @@
     },
     {
       "cinema": "Phenomena",
-      "title": "LA ODISEA (Proyección en 70 mm, DTS y VOSE) The Odyssey",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=2964",
+      "title": "CHUNGKING EXPRESS (Proyección en 4K y VOSE) Chongqing Senlin",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=706",
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261129 18:00",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261209 18:00",
+          "datetime": "20261130 15:10",
           "room": null,
           "language": null
         }
       ],
       "labels": [],
-      "rating": "★ 8.0 <a href=\"https://www.imdb.com/title/tt33764258/\">IMDb</a>"
+      "rating": "★ 8.0 <a href=\"https://www.imdb.com/title/tt0109424/\">IMDb</a>"
     },
     {
       "cinema": "Phenomena",
-      "title": "SANGUINE (Proyección en VOSE) Sanguiine",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=3046",
+      "title": "PROGRAMA DOBLE SORPRESA CLUB PHENOMENA",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=2356",
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261128 21:20",
+          "datetime": "20261130 20:00",
           "room": null,
           "language": null
         }
@@ -305,35 +272,10 @@
     },
     {
       "cinema": "Phenomena",
-      "title": "THE ROCKY HORROR PICTURE SHOW (Proyección en VOSE) The Rocky Horror Picture Show",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=2744",
-      "source_section": "cartelera",
-      "shows": [
-        {
-          "datetime": "20261128 23:30",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": "★ 7.4 <a href=\"https://www.imdb.com/title/tt0073629/\">IMDb</a>"
-    },
-    {
-      "cinema": "Phenomena",
       "title": "WILD HORSE NINE (Proyección en VOSE) Wild Horse Nine",
       "url": "https://phenomena-experience.com/index?pag=ficha&evento=3021",
       "source_section": "cartelera",
       "shows": [
-        {
-          "datetime": "20261128 18:50",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261129 15:30",
-          "room": null,
-          "language": null
-        },
         {
           "datetime": "20261130 17:20",
           "room": null,
@@ -350,7 +292,7 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261128 22:30",
+          "datetime": "20261129 22:30",
           "room": null,
           "language": "subtitulada"
         }
@@ -365,17 +307,17 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261128 16:00",
+          "datetime": "20261129 16:00",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261128 18:10",
+          "datetime": "20261129 18:10",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261128 20:20",
+          "datetime": "20261129 20:20",
           "room": null,
           "language": "Castellano"
         }
@@ -390,17 +332,17 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261128 15:50",
+          "datetime": "20261129 15:50",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261128 18:05",
+          "datetime": "20261129 18:05",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261128 20:20",
+          "datetime": "20261129 20:20",
           "room": null,
           "language": "Castellano"
         }
@@ -415,17 +357,17 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261128 18:30",
+          "datetime": "20261129 18:30",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261128 20:23",
+          "datetime": "20261129 20:23",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261128 22:20",
+          "datetime": "20261129 22:20",
           "room": null,
           "language": "Castellano"
         }
@@ -440,17 +382,17 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261128 16:00",
+          "datetime": "20261129 16:00",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261128 19:00",
+          "datetime": "20261129 19:00",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261128 22:00",
+          "datetime": "20261129 22:00",
           "room": null,
           "language": "Castellano"
         }
@@ -465,17 +407,17 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261128 16:00",
+          "datetime": "20261129 16:00",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261128 19:00",
+          "datetime": "20261129 19:00",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261128 22:00",
+          "datetime": "20261129 22:00",
           "room": null,
           "language": "subtitulada"
         }
@@ -490,17 +432,17 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261128 15:50",
+          "datetime": "20261129 15:50",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261128 18:00",
+          "datetime": "20261129 18:00",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261128 22:30",
+          "datetime": "20261129 22:30",
           "room": null,
           "language": "Castellano"
         }
@@ -515,12 +457,17 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261128 16:00",
+          "datetime": "20261129 16:00",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261128 20:30",
+          "datetime": "20261129 20:30",
+          "room": null,
+          "language": "subtitulada"
+        },
+        {
+          "datetime": "20261129 22:35",
           "room": null,
           "language": "subtitulada"
         }
@@ -535,22 +482,22 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261128 15:50",
+          "datetime": "20261129 15:50",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261128 18:00",
+          "datetime": "20261129 18:00",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261128 20:10",
+          "datetime": "20261129 20:10",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261128 22:20",
+          "datetime": "20261129 22:20",
           "room": null,
           "language": "subtitulada"
         }
@@ -560,12 +507,12 @@
     },
     {
       "cinema": "Zumzeig",
-      "title": "Glass Bottom Ferry",
-      "url": "https://www.zumzeigcine.coop/es/cine/films/glass-bottom-ferry/",
+      "title": "Cinema MER: Shadow Game",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/cinema-mer-shadow-game/",
       "source_section": "calendari",
       "shows": [
         {
-          "datetime": "20261128 19:00",
+          "datetime": "20261130 19:00",
           "room": null,
           "language": null
         }
@@ -814,46 +761,6 @@
     },
     {
       "cinema": "Espai Texas",
-      "title": "CICLE ARTEC",
-      "url": "https://espaitexas.cat/pelicula/cicle-artec/",
-      "source_section": "cartellera-cinema",
-      "shows": [
-        {
-          "datetime": "20261130 19:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": null
-    },
-    {
-      "cinema": "Espai Texas",
-      "title": "CRONOS",
-      "url": "https://espaitexas.cat/pelicula/cronos/",
-      "source_section": "cartellera-cinema",
-      "shows": [
-        {
-          "datetime": "20261130 16:00",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261202 16:00",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261203 16:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": "★ 6.7 <a href=\"https://www.imdb.com/title/tt0104029/\">IMDb</a>"
-    },
-    {
-      "cinema": "Espai Texas",
       "title": "DONES MUNTANYA",
       "url": "https://espaitexas.cat/pelicula/dones-muntanya-vo/",
       "source_section": "cartellera-cinema",
@@ -907,21 +814,6 @@
     },
     {
       "cinema": "Espai Texas",
-      "title": "LA VIOLINISTA",
-      "url": "https://espaitexas.cat/pelicula/la-violinista/",
-      "source_section": "cartellera-cinema",
-      "shows": [
-        {
-          "datetime": "20261130 16:15",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": "★ 5.9 <a href=\"https://www.imdb.com/title/tt6387506/\">IMDb</a>"
-    },
-    {
-      "cinema": "Espai Texas",
       "title": "LA VOZ QUEBRADA",
       "url": "https://espaitexas.cat/pelicula/la-voz-quebrada/",
       "source_section": "cartellera-cinema",
@@ -952,21 +844,6 @@
     },
     {
       "cinema": "Espai Texas",
-      "title": "SNOWPIERCER",
-      "url": "https://espaitexas.cat/pelicula/snowpiercer/",
-      "source_section": "cartellera-cinema",
-      "shows": [
-        {
-          "datetime": "20261130 19:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": "★ 5.0 <a href=\"https://www.imdb.com/title/tt4481854/\">IMDb</a>"
-    },
-    {
-      "cinema": "Espai Texas",
       "title": "SUCIA. PER QUÈ NO VAS FER RES?",
       "url": "https://espaitexas.cat/pelicula/sucia-per-que-no-vas-fer-res/",
       "source_section": "cartellera-cinema",
@@ -987,15 +864,6 @@
           "language": null
         }
       ],
-      "labels": [],
-      "rating": null
-    },
-    {
-      "cinema": "Phenomena",
-      "title": "#titulo-2# #titulo-vo-2#",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=#id-evento-2#",
-      "source_section": "cartelera",
-      "shows": [],
       "labels": [],
       "rating": null
     },
@@ -1046,21 +914,6 @@
     },
     {
       "cinema": "Phenomena",
-      "title": "CHUNGKING EXPRESS (Proyección en 4K y VOSE) Chongqing Senlin",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=706",
-      "source_section": "cartelera",
-      "shows": [
-        {
-          "datetime": "20261130 15:10",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": "★ 8.0 <a href=\"https://www.imdb.com/title/tt0109424/\">IMDb</a>"
-    },
-    {
-      "cinema": "Phenomena",
       "title": "CLUB KID (Proyección en 4K y VOSE) Club Kid",
       "url": "https://phenomena-experience.com/index?pag=ficha&evento=3003",
       "source_section": "cartelera",
@@ -1087,7 +940,7 @@
         }
       ],
       "labels": [],
-      "rating": "★ 7.9 <a href=\"https://www.imdb.com/title/tt38058097/\">IMDb</a>"
+      "rating": "★ 8.0 <a href=\"https://www.imdb.com/title/tt38058097/\">IMDb</a>"
     },
     {
       "cinema": "Phenomena",
@@ -1251,15 +1104,6 @@
     },
     {
       "cinema": "Phenomena",
-      "title": "EL AVIADOR (Proyección en 35 mm y VOSE) The Aviator",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=923",
-      "source_section": "cartelera",
-      "shows": [],
-      "labels": [],
-      "rating": "★ 7.2 <a href=\"https://www.imdb.com/title/tt0338751/\">IMDb</a>"
-    },
-    {
-      "cinema": "Phenomena",
       "title": "EL PROYECTO DE LA BRUJA DE BLAIR (Proyección en 35mm y VOSE) The Blair Witch Project",
       "url": "https://phenomena-experience.com/index?pag=ficha&evento=354",
       "source_section": "cartelera",
@@ -1320,6 +1164,21 @@
     },
     {
       "cinema": "Phenomena",
+      "title": "LA ODISEA (Proyección en 70 mm, DTS y VOSE) The Odyssey",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=2964",
+      "source_section": "cartelera",
+      "shows": [
+        {
+          "datetime": "20261209 18:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 8.0 <a href=\"https://www.imdb.com/title/tt33764258/\">IMDb</a>"
+    },
+    {
+      "cinema": "Phenomena",
       "title": "LA PRINCESA MONONOKE (Proyección en VOSE) Mononoke-hime",
       "url": "https://phenomena-experience.com/index?pag=ficha&evento=101",
       "source_section": "cartelera",
@@ -1350,7 +1209,7 @@
     },
     {
       "cinema": "Phenomena",
-      "title": "LAS AVENTURAS DEL BARON MÜNCHAUSEN (Proyección en 4K y VOSE)",
+      "title": "LAS AVENTURAS DEL BARON MÜNCHAUSEN (Proyección en 4K y VOSE) The Adventures of Baron Munchausen",
       "url": "https://phenomena-experience.com/index?pag=ficha&evento=3051",
       "source_section": "cartelera",
       "shows": [
@@ -1365,7 +1224,7 @@
     },
     {
       "cinema": "Phenomena",
-      "title": "MALDITOS BASTARDOS (Proyección en 35mm y VOSE) Inglorious bastards",
+      "title": "MALDITOS BASTARDOS (Proyección en 35mm y VOSE) Inglorious BastErds",
       "url": "https://phenomena-experience.com/index?pag=ficha&evento=1941",
       "source_section": "cartelera",
       "shows": [
@@ -1671,21 +1530,6 @@
       "shows": [
         {
           "datetime": "20261215 20:30",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": null
-    },
-    {
-      "cinema": "Phenomena",
-      "title": "PROGRAMA DOBLE SORPRESA CLUB PHENOMENA",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=2356",
-      "source_section": "cartelera",
-      "shows": [
-        {
-          "datetime": "20261130 20:00",
           "room": null,
           "language": null
         }
@@ -2025,21 +1869,6 @@
     },
     {
       "cinema": "Zumzeig",
-      "title": "Cinema MER: Shadow Game",
-      "url": "https://www.zumzeigcine.coop/es/cine/films/cinema-mer-shadow-game/",
-      "source_section": "calendari",
-      "shows": [
-        {
-          "datetime": "20261130 19:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": null
-    },
-    {
-      "cinema": "Zumzeig",
       "title": "Club Kid",
       "url": "https://www.zumzeigcine.coop/es/cine/films/club-kid/",
       "source_section": "calendari",
@@ -2086,7 +1915,7 @@
         }
       ],
       "labels": [],
-      "rating": "★ 7.9 <a href=\"https://www.imdb.com/title/tt38058097/\">IMDb</a>"
+      "rating": "★ 8.0 <a href=\"https://www.imdb.com/title/tt38058097/\">IMDb</a>"
     },
     {
       "cinema": "Zumzeig",
@@ -2320,6 +2149,21 @@
     },
     {
       "cinema": "Zumzeig",
+      "title": "Glass Bottom Ferry",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/glass-bottom-ferry/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261128 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
       "title": "Krakatoa",
       "url": "https://www.zumzeigcine.coop/es/cine/films/krakatoa/",
       "source_section": "calendari",
@@ -2331,7 +2175,7 @@
         }
       ],
       "labels": [],
-      "rating": "★ 6.0 <a href=\"https://www.imdb.com/title/tt38773523/\">IMDb</a>"
+      "rating": "★ 10.0 <a href=\"https://www.imdb.com/title/tt3690918/\">IMDb</a>"
     },
     {
       "cinema": "Zumzeig",
