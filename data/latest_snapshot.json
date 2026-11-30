@@ -1,29 +1,24 @@
 {
-  "fetched_at": "2026-11-29T17:15:54.999485+00:00",
+  "fetched_at": "2026-11-30T21:44:43.486726+00:00",
   "films": [
     {
       "cinema": "Espai Texas",
-      "title": "11",
-      "url": "https://espaitexas.cat/pelicula/11/",
+      "title": "BAILAR LA MUERTE",
+      "url": "https://espaitexas.cat/pelicula/bailar-la-muerte/",
       "source_section": "cartellera-cinema",
       "shows": [
         {
-          "datetime": "20261129 20:30",
+          "datetime": "20261201 16:30",
           "room": null,
           "language": null
-        }
-      ],
-      "labels": [],
-      "rating": "★ 4.5 <a href=\"https://www.imdb.com/title/tt1712159/\">IMDb</a>"
-    },
-    {
-      "cinema": "Espai Texas",
-      "title": "CICLE ARTEC",
-      "url": "https://espaitexas.cat/pelicula/cicle-artec/",
-      "source_section": "cartellera-cinema",
-      "shows": [
+        },
         {
-          "datetime": "20261130 19:00",
+          "datetime": "20261202 17:45",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261203 19:15",
           "room": null,
           "language": null
         }
@@ -37,11 +32,6 @@
       "url": "https://espaitexas.cat/pelicula/cites-la-pel%c2%b7licula/",
       "source_section": "cartellera-cinema",
       "shows": [
-        {
-          "datetime": "20261130 18:30",
-          "room": null,
-          "language": null
-        },
         {
           "datetime": "20261201 18:15",
           "room": null,
@@ -63,55 +53,10 @@
     },
     {
       "cinema": "Espai Texas",
-      "title": "CRONOS",
-      "url": "https://espaitexas.cat/pelicula/cronos/",
-      "source_section": "cartellera-cinema",
-      "shows": [
-        {
-          "datetime": "20261130 16:00",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261202 16:00",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261203 16:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": "★ 6.7 <a href=\"https://www.imdb.com/title/tt0104029/\">IMDb</a>"
-    },
-    {
-      "cinema": "Espai Texas",
-      "title": "FESTIVAL ÒMNIUM DE CINEMA",
-      "url": "https://espaitexas.cat/pelicula/festival-omnium-de-cinema/",
-      "source_section": "cartellera-cinema",
-      "shows": [
-        {
-          "datetime": "20261129 17:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": null
-    },
-    {
-      "cinema": "Espai Texas",
       "title": "LA INVASIÓ DELS BÀRBARS",
       "url": "https://espaitexas.cat/pelicula/la-invasio-dels-barbars/",
       "source_section": "cartellera-cinema",
       "shows": [
-        {
-          "datetime": "20261129 18:00",
-          "room": null,
-          "language": null
-        },
         {
           "datetime": "20261201 16:00",
           "room": null,
@@ -128,18 +73,18 @@
     },
     {
       "cinema": "Espai Texas",
-      "title": "LA VIOLINISTA",
-      "url": "https://espaitexas.cat/pelicula/la-violinista/",
+      "title": "LA VOZ QUEBRADA",
+      "url": "https://espaitexas.cat/pelicula/la-voz-quebrada/",
       "source_section": "cartellera-cinema",
       "shows": [
         {
-          "datetime": "20261130 16:15",
+          "datetime": "20261201 20:15",
           "room": null,
           "language": null
         }
       ],
       "labels": [],
-      "rating": "★ 5.9 <a href=\"https://www.imdb.com/title/tt6387506/\">IMDb</a>"
+      "rating": null
     },
     {
       "cinema": "Espai Texas",
@@ -147,16 +92,6 @@
       "url": "https://espaitexas.cat/pelicula/sanguine/",
       "source_section": "cartellera-cinema",
       "shows": [
-        {
-          "datetime": "20261129 20:15",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261130 20:30",
-          "room": null,
-          "language": null
-        },
         {
           "datetime": "20261201 18:15",
           "room": null,
@@ -178,76 +113,22 @@
     },
     {
       "cinema": "Espai Texas",
-      "title": "SNOWPIERCER",
-      "url": "https://espaitexas.cat/pelicula/snowpiercer/",
+      "title": "SUCIA. PER QUÈ NO VAS FER RES?",
+      "url": "https://espaitexas.cat/pelicula/sucia-per-que-no-vas-fer-res/",
       "source_section": "cartellera-cinema",
       "shows": [
         {
-          "datetime": "20261130 19:00",
+          "datetime": "20261201 20:30",
           "room": null,
           "language": null
-        }
-      ],
-      "labels": [],
-      "rating": "★ 5.0 <a href=\"https://www.imdb.com/title/tt4481854/\">IMDb</a>"
-    },
-    {
-      "cinema": "Filmoteca",
-      "title": "A Question of Silence | A Bad (K)Night | Daisy Doodad’s Dial (Marleen Gorris, 1982)",
-      "url": "https://www.filmoteca.cat/web/ca/film/question-silence-bad-knight-daisy-doodads-dial",
-      "source_section": "agenda-setmanal",
-      "shows": [
+        },
         {
-          "datetime": "20261129 20:00",
+          "datetime": "20261202 18:30",
           "room": null,
           "language": null
-        }
-      ],
-      "labels": [
-        "Marleen Gorris, 1982"
-      ],
-      "rating": null
-    },
-    {
-      "cinema": "Filmoteca",
-      "title": "Vida en sombras (Llorenç Llobet Gràcia, 1948)",
-      "url": "https://www.filmoteca.cat/web/ca/film/vida-en-sombras",
-      "source_section": "agenda-setmanal",
-      "shows": [
+        },
         {
-          "datetime": "20261129 21:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [
-        "Llorenç Llobet Gràcia, 1948"
-      ],
-      "rating": "★ 7.2 <a href=\"https://www.imdb.com/title/tt0040942/\">IMDb</a>"
-    },
-    {
-      "cinema": "Phenomena",
-      "title": "CHUNGKING EXPRESS (Proyección en 4K y VOSE) Chongqing Senlin",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=706",
-      "source_section": "cartelera",
-      "shows": [
-        {
-          "datetime": "20261130 15:10",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": "★ 8.0 <a href=\"https://www.imdb.com/title/tt0109424/\">IMDb</a>"
-    },
-    {
-      "cinema": "Phenomena",
-      "title": "PROGRAMA DOBLE SORPRESA CLUB PHENOMENA",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=2356",
-      "source_section": "cartelera",
-      "shows": [
-        {
-          "datetime": "20261130 20:00",
+          "datetime": "20261203 17:45",
           "room": null,
           "language": null
         }
@@ -256,34 +137,100 @@
       "rating": null
     },
     {
-      "cinema": "Phenomena",
-      "title": "T2 TRAINSPOTTING (Proyección en VOSE) T2 Trainspotting",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=279",
-      "source_section": "cartelera",
+      "cinema": "Filmoteca",
+      "title": "Domèstiques, rebels i virals",
+      "url": "https://www.filmoteca.cat/web/ca/film/domestiques-rebels-i-virals",
+      "source_section": "agenda-setmanal",
       "shows": [
         {
-          "datetime": "20261129 21:30",
+          "datetime": "20261201 19:00",
           "room": null,
           "language": null
         }
       ],
       "labels": [],
-      "rating": "★ 6.9 <a href=\"https://www.imdb.com/title/tt2763304/\">IMDb</a>"
+      "rating": null
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "Fragments for Venus | Les Sénégalaises et la Sénégauloise (Alice Diop, 2007, 2025)",
+      "url": "https://www.filmoteca.cat/web/ca/film/fragments-venus-les-senegalaises-et-la-senegauloise",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261201 21:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Alice Diop, 2007, 2025"
+      ],
+      "rating": null
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "Gaudí (Manuel Huerga, 1988)",
+      "url": "https://www.filmoteca.cat/web/ca/film/gaudi",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261201 20:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Manuel Huerga, 1988"
+      ],
+      "rating": "★ 7.3 <a href=\"https://www.imdb.com/title/tt0053854/\">IMDb</a>"
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "Viaggio in Italia | Santa Brigida (Viatge a Itàlia)",
+      "url": "https://www.filmoteca.cat/web/ca/film/viaggio-italia-santa-brigida",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261201 17:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Roberto Rossellini, 1953"
+      ],
+      "rating": null
     },
     {
       "cinema": "Phenomena",
-      "title": "WILD HORSE NINE (Proyección en VOSE) Wild Horse Nine",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=3021",
+      "title": "L.A. CONFIDENTIAL (Proyección en 35 mm y VOSE) L.A. Confidential",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=1593",
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261130 17:20",
+          "datetime": "20261201 17:35",
           "room": null,
           "language": null
         }
       ],
       "labels": [],
-      "rating": "★ 7.9 <a href=\"https://www.imdb.com/title/tt15799564/\">IMDb</a>"
+      "rating": "★ 7.8 <a href=\"https://www.imdb.com/title/tt0119488/\">IMDb</a>"
+    },
+    {
+      "cinema": "Phenomena",
+      "title": "LA PRINCESA MONONOKE (Proyección en VOSE) Mononoke-hime",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=101",
+      "source_section": "cartelera",
+      "shows": [
+        {
+          "datetime": "20261201 15:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 8.3 <a href=\"https://www.imdb.com/title/tt0119698/\">IMDb</a>"
     },
     {
       "cinema": "Renoir Floridablanca",
@@ -292,7 +239,7 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261129 22:30",
+          "datetime": "20261130 22:30",
           "room": null,
           "language": "subtitulada"
         }
@@ -307,17 +254,17 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261129 16:00",
+          "datetime": "20261130 16:00",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261129 18:10",
+          "datetime": "20261130 18:10",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261129 20:20",
+          "datetime": "20261130 20:20",
           "room": null,
           "language": "Castellano"
         }
@@ -332,17 +279,17 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261129 15:50",
+          "datetime": "20261130 15:50",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261129 18:05",
+          "datetime": "20261130 18:05",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261129 20:20",
+          "datetime": "20261130 20:20",
           "room": null,
           "language": "Castellano"
         }
@@ -357,17 +304,17 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261129 18:30",
+          "datetime": "20261130 18:30",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261129 20:23",
+          "datetime": "20261130 20:23",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261129 22:20",
+          "datetime": "20261130 22:20",
           "room": null,
           "language": "Castellano"
         }
@@ -382,17 +329,17 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261129 16:00",
+          "datetime": "20261130 16:00",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261129 19:00",
+          "datetime": "20261130 19:00",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261129 22:00",
+          "datetime": "20261130 22:00",
           "room": null,
           "language": "Castellano"
         }
@@ -407,23 +354,23 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261129 16:00",
+          "datetime": "20261130 16:00",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261129 19:00",
+          "datetime": "20261130 19:00",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261129 22:00",
+          "datetime": "20261130 22:00",
           "room": null,
           "language": "subtitulada"
         }
       ],
       "labels": [],
-      "rating": "★ 7.7 <a href=\"https://www.imdb.com/title/tt32558705/\">IMDb</a>"
+      "rating": "★ 7.6 <a href=\"https://www.imdb.com/title/tt32558705/\">IMDb</a>"
     },
     {
       "cinema": "Renoir Floridablanca",
@@ -432,17 +379,17 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261129 15:50",
+          "datetime": "20261130 15:50",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261129 18:00",
+          "datetime": "20261130 18:00",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261129 22:30",
+          "datetime": "20261130 22:30",
           "room": null,
           "language": "Castellano"
         }
@@ -457,17 +404,17 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261129 16:00",
+          "datetime": "20261130 16:00",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261129 20:30",
+          "datetime": "20261130 20:30",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261129 22:35",
+          "datetime": "20261130 22:35",
           "room": null,
           "language": "subtitulada"
         }
@@ -482,22 +429,22 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261129 15:50",
+          "datetime": "20261130 15:50",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261129 18:00",
+          "datetime": "20261130 18:00",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261129 20:10",
+          "datetime": "20261130 20:10",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261129 22:20",
+          "datetime": "20261130 22:20",
           "room": null,
           "language": "subtitulada"
         }
@@ -513,6 +460,56 @@
       "shows": [
         {
           "datetime": "20261130 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Dones muntanya",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/dones-muntanya/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261201 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "El tren fluvial",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/el-tren-fluvial/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261120 17:15",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261122 21:15",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261123 12:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261125 18:45",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261201 21:30",
           "room": null,
           "language": null
         }
@@ -656,108 +653,24 @@
       "rating": "★ 7.0 <a href=\"https://www.imdb.com/title/tt33037660/\">IMDb</a>"
     },
     {
-      "cinema": "Zumzeig",
-      "title": "Los Cangrejos",
-      "url": "https://www.zumzeigcine.coop/es/cine/films/los-cangrejos/",
-      "source_section": "calendari",
-      "shows": [
-        {
-          "datetime": "20261129 17:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": null
-    },
-    {
-      "cinema": "Zumzeig",
-      "title": "Rose",
-      "url": "https://www.zumzeigcine.coop/es/cine/films/rose/",
-      "source_section": "calendari",
-      "shows": [
-        {
-          "datetime": "20261120 21:15",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261121 22:00",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261122 19:00",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261124 12:00",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261125 17:00",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261126 21:30",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261129 21:30",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261202 12:00",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261203 21:30",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": "★ 7.6 <a href=\"https://www.imdb.com/title/tt25399154/\">IMDb</a>"
-    },
-    {
       "cinema": "Espai Texas",
-      "title": "ABONA'T AL TEXAS!",
-      "url": "https://espaitexas.cat/pelicula/abonat-al-cinema/",
-      "source_section": "cartellera-cinema",
-      "shows": [],
-      "labels": [],
-      "rating": null
-    },
-    {
-      "cinema": "Espai Texas",
-      "title": "BAILAR LA MUERTE",
-      "url": "https://espaitexas.cat/pelicula/bailar-la-muerte/",
+      "title": "CRONOS",
+      "url": "https://espaitexas.cat/pelicula/cronos/",
       "source_section": "cartellera-cinema",
       "shows": [
         {
-          "datetime": "20261201 16:30",
+          "datetime": "20261202 16:00",
           "room": null,
           "language": null
         },
         {
-          "datetime": "20261202 17:45",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261203 19:15",
+          "datetime": "20261203 16:00",
           "room": null,
           "language": null
         }
       ],
       "labels": [],
-      "rating": null
+      "rating": "★ 6.7 <a href=\"https://www.imdb.com/title/tt0104029/\">IMDb</a>"
     },
     {
       "cinema": "Espai Texas",
@@ -810,22 +723,22 @@
       "source_section": "cartellera-cinema",
       "shows": [],
       "labels": [],
-      "rating": "★ 6.8 <a href=\"https://www.imdb.com/title/tt0097466/\">IMDb</a>"
+      "rating": "★ 6.0 <a href=\"https://www.imdb.com/title/tt31777964/\">IMDb</a>"
     },
     {
       "cinema": "Espai Texas",
-      "title": "LA VOZ QUEBRADA",
-      "url": "https://espaitexas.cat/pelicula/la-voz-quebrada/",
+      "title": "JIM QUEEN",
+      "url": "https://espaitexas.cat/pelicula/jim-queen/",
       "source_section": "cartellera-cinema",
       "shows": [
         {
-          "datetime": "20261201 20:15",
+          "datetime": "20261213 12:00",
           "room": null,
           "language": null
         }
       ],
       "labels": [],
-      "rating": null
+      "rating": "★ 7.8 <a href=\"https://www.imdb.com/title/tt36955518/\">IMDb</a>"
     },
     {
       "cinema": "Espai Texas",
@@ -843,27 +756,349 @@
       "rating": "★ 6.0 <a href=\"https://www.imdb.com/title/tt2238174/\">IMDb</a>"
     },
     {
-      "cinema": "Espai Texas",
-      "title": "SUCIA. PER QUÈ NO VAS FER RES?",
-      "url": "https://espaitexas.cat/pelicula/sucia-per-que-no-vas-fer-res/",
-      "source_section": "cartellera-cinema",
+      "cinema": "Filmoteca",
+      "title": "Blaise (Jean-Paul Guigue, Dimitri Planchon, 2026)",
+      "url": "https://www.filmoteca.cat/web/ca/film/blaise",
+      "source_section": "agenda-setmanal",
       "shows": [
         {
-          "datetime": "20261201 20:30",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261202 18:30",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261203 17:45",
+          "datetime": "20261204 21:00",
           "room": null,
           "language": null
         }
       ],
+      "labels": [
+        "Jean-Paul Guigue, Dimitri Planchon, 2026"
+      ],
+      "rating": null
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "Cabaret (Bob Fosse, 1972)",
+      "url": "https://www.filmoteca.cat/web/ca/film/cabaret",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261203 17:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Bob Fosse, 1972"
+      ],
+      "rating": "★ 7.4 <a href=\"https://www.imdb.com/title/tt0068327/\">IMDb</a>"
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "Costa Brava (Family Album) (Marta Balletbò-Coll, 1995)",
+      "url": "https://www.filmoteca.cat/web/ca/film/costa-brava-family-album",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261202 20:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Marta Balletbò-Coll, 1995"
+      ],
+      "rating": "★ 3.8 <a href=\"https://www.imdb.com/title/tt0109489/\">IMDb</a>"
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "Costa Brava (Family Album) (Marta Balletbò-Coll, 1995)",
+      "url": "https://www.filmoteca.cat/web/ca/film/costa-brava-family-album",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261206 20:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Marta Balletbò-Coll, 1995"
+      ],
+      "rating": "★ 3.8 <a href=\"https://www.imdb.com/title/tt0109489/\">IMDb</a>"
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "Coward (Lukas Dhont, 2026)",
+      "url": "https://www.filmoteca.cat/web/ca/film/coward",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261206 20:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Lukas Dhont, 2026"
+      ],
+      "rating": "★ 6.6 <a href=\"https://www.imdb.com/title/tt2386998/\">IMDb</a>"
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "Danses macabres, squelettes et autres fantaisies (Danzas macabras, esqueletos y otras fantasías)",
+      "url": "https://www.filmoteca.cat/web/ca/film/danses-macabres-squelettes-et-autres-fantaisies",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261202 18:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Rita Azevedo Gomes, Jean-Louis Schefer, 2019"
+      ],
+      "rating": "★ 5.3 <a href=\"https://www.imdb.com/title/tt11201678/\">IMDb</a>"
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "Dones insurrectes",
+      "url": "https://www.filmoteca.cat/web/ca/film/dones-insurrectes",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261203 18:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "Forbidden Zone (Richard Elfman, 1980)",
+      "url": "https://www.filmoteca.cat/web/ca/film/forbidden-zone",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261204 19:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Richard Elfman, 1980"
+      ],
+      "rating": "★ 6.2 <a href=\"https://www.imdb.com/title/tt0080752/\">IMDb</a>"
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "Frágil Como o Mundo (Frágil como el mundo)",
+      "url": "https://www.filmoteca.cat/web/ca/film/fragil-como-o-mundo",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261204 17:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Rita Azevedo Gomes, 2002"
+      ],
+      "rating": "★ 7.6 <a href=\"https://www.imdb.com/title/tt0291183/\">IMDb</a>"
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "Fuck the Polis (Rita Azevedo Gomes, 2025)",
+      "url": "https://www.filmoteca.cat/web/ca/film/fuck-polis",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261203 20:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Rita Azevedo Gomes, 2025"
+      ],
+      "rating": null
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "La Gradiva (Marine Atlan, 2026)",
+      "url": "https://www.filmoteca.cat/web/ca/film/la-gradiva",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261205 18:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Marine Atlan, 2026"
+      ],
+      "rating": "★ 7.2 <a href=\"https://www.imdb.com/title/tt36107185/\">IMDb</a>"
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "La paura / Angst (La por)",
+      "url": "https://www.filmoteca.cat/web/ca/film/la-paura-angst",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261203 21:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Roberto Rossellini, 1954"
+      ],
+      "rating": "★ 6.4 <a href=\"https://www.imdb.com/title/tt0047336/\">IMDb</a>"
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "Nous (Alice Diop, 2021)",
+      "url": "https://www.filmoteca.cat/web/ca/film/nous",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261204 20:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Alice Diop, 2021"
+      ],
+      "rating": "★ 6.2 <a href=\"https://www.imdb.com/title/tt14038600/\">IMDb</a>"
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "O Som da Terra a Tremer (El so de la terra quan tremola)",
+      "url": "https://www.filmoteca.cat/web/ca/film/o-som-da-terra-tremer",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261205 20:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Rita Azevedo Gomes, 1990"
+      ],
+      "rating": "★ 6.9 <a href=\"https://www.imdb.com/title/tt0100656/\">IMDb</a>"
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "Saint Omer (Saint Omer. El pueblo contra Laurence Coly)",
+      "url": "https://www.filmoteca.cat/web/ca/film/saint-omer",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261202 21:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Alice Diop, 2022"
+      ],
+      "rating": "★ 6.1 <a href=\"https://www.imdb.com/title/tt15376894/\">IMDb</a>"
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "Salen las lobas (Clàudia Estrada, 2026)",
+      "url": "https://www.filmoteca.cat/web/ca/film/salen-las-lobas",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261206 18:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Clàudia Estrada, 2026"
+      ],
+      "rating": null
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "Samuel (Émilie Tronche, 2024)",
+      "url": "https://www.filmoteca.cat/web/ca/film/samuel",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261205 17:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Émilie Tronche, 2024"
+      ],
+      "rating": "★ 7.0 <a href=\"https://www.imdb.com/title/tt1969123/\">IMDb</a>"
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "Samuel (Émilie Tronche, 2024)",
+      "url": "https://www.filmoteca.cat/web/ca/film/samuel",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261206 17:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Émilie Tronche, 2024"
+      ],
+      "rating": "★ 7.0 <a href=\"https://www.imdb.com/title/tt1969123/\">IMDb</a>"
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "Sunset Boulevard (Billy Wilder, 1950)",
+      "url": "https://www.filmoteca.cat/web/ca/film/sunset-boulevard",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261202 17:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Billy Wilder, 1950"
+      ],
+      "rating": "★ 8.3 <a href=\"https://www.imdb.com/title/tt0043014/\">IMDb</a>"
+    },
+    {
+      "cinema": "Filmoteca",
+      "title": "Vers la tendresse | Clichy pour l'exemple (Alice Diop, 2006, 2016)",
+      "url": "https://www.filmoteca.cat/web/ca/film/vers-la-tendresse-clichy-pour-lexemple",
+      "source_section": "agenda-setmanal",
+      "shows": [
+        {
+          "datetime": "20261205 21:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [
+        "Alice Diop, 2006, 2016"
+      ],
+      "rating": null
+    },
+    {
+      "cinema": "Phenomena",
+      "title": "#titulo-2# #titulo-vo-2#",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=#id-evento-2#",
+      "source_section": "cartelera",
+      "shows": [],
       "labels": [],
       "rating": null
     },
@@ -911,6 +1146,15 @@
       ],
       "labels": [],
       "rating": "★ 8.0 <a href=\"https://www.imdb.com/title/tt0072684/\">IMDb</a>"
+    },
+    {
+      "cinema": "Phenomena",
+      "title": "CHUNGKING EXPRESS (Proyección en 4K y VOSE) Chongqing Senlin",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=706",
+      "source_section": "cartelera",
+      "shows": [],
+      "labels": [],
+      "rating": "★ 8.0 <a href=\"https://www.imdb.com/title/tt0109424/\">IMDb</a>"
     },
     {
       "cinema": "Phenomena",
@@ -1149,21 +1393,6 @@
     },
     {
       "cinema": "Phenomena",
-      "title": "L.A. CONFIDENTIAL (Proyección en 35 mm y VOSE) L.A. Confidential",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=1593",
-      "source_section": "cartelera",
-      "shows": [
-        {
-          "datetime": "20261201 17:35",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": "★ 7.8 <a href=\"https://www.imdb.com/title/tt0119488/\">IMDb</a>"
-    },
-    {
-      "cinema": "Phenomena",
       "title": "LA ODISEA (Proyección en 70 mm, DTS y VOSE) The Odyssey",
       "url": "https://phenomena-experience.com/index?pag=ficha&evento=2964",
       "source_section": "cartelera",
@@ -1176,21 +1405,6 @@
       ],
       "labels": [],
       "rating": "★ 8.0 <a href=\"https://www.imdb.com/title/tt33764258/\">IMDb</a>"
-    },
-    {
-      "cinema": "Phenomena",
-      "title": "LA PRINCESA MONONOKE (Proyección en VOSE) Mononoke-hime",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=101",
-      "source_section": "cartelera",
-      "shows": [
-        {
-          "datetime": "20261201 15:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": "★ 8.3 <a href=\"https://www.imdb.com/title/tt0119698/\">IMDb</a>"
     },
     {
       "cinema": "Phenomena",
@@ -1224,7 +1438,7 @@
     },
     {
       "cinema": "Phenomena",
-      "title": "MALDITOS BASTARDOS (Proyección en 35mm y VOSE) Inglorious BastErds",
+      "title": "MALDITOS BASTARDOS (Proyección en 35mm y VOSE) Inglorious Basterds",
       "url": "https://phenomena-experience.com/index?pag=ficha&evento=1941",
       "source_section": "cartelera",
       "shows": [
@@ -1539,6 +1753,15 @@
     },
     {
       "cinema": "Phenomena",
+      "title": "PROGRAMA DOBLE SORPRESA CLUB PHENOMENA",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=2356",
+      "source_section": "cartelera",
+      "shows": [],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Phenomena",
       "title": "PROGRAMA DOBLE: DUNE PARTE UNO + PARTE DOS (Proyección en Dolby Atmos, 4K y VOSE) Dune Part One + Dune Part Two",
       "url": "https://phenomena-experience.com/index?pag=ficha&evento=2387",
       "source_section": "cartelera",
@@ -1636,6 +1859,15 @@
       ],
       "labels": [],
       "rating": "★ 7.7 <a href=\"https://www.imdb.com/title/tt0166896/\">IMDb</a>"
+    },
+    {
+      "cinema": "Phenomena",
+      "title": "WILD HORSE NINE (Proyección en VOSE) Wild Horse Nine",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=3021",
+      "source_section": "cartelera",
+      "shows": [],
+      "labels": [],
+      "rating": "★ 7.9 <a href=\"https://www.imdb.com/title/tt15799564/\">IMDb</a>"
     },
     {
       "cinema": "Zumzeig",
@@ -1994,21 +2226,6 @@
     },
     {
       "cinema": "Zumzeig",
-      "title": "Dones muntanya",
-      "url": "https://www.zumzeigcine.coop/es/cine/films/dones-muntanya/",
-      "source_section": "calendari",
-      "shows": [
-        {
-          "datetime": "20261201 19:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": null
-    },
-    {
-      "cinema": "Zumzeig",
       "title": "Downriver a Tiger",
       "url": "https://www.zumzeigcine.coop/es/cine/films/downriver-a-tiger-sesion/",
       "source_section": "calendari",
@@ -2060,41 +2277,6 @@
       "shows": [
         {
           "datetime": "20261121 17:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": null
-    },
-    {
-      "cinema": "Zumzeig",
-      "title": "El tren fluvial",
-      "url": "https://www.zumzeigcine.coop/es/cine/films/el-tren-fluvial/",
-      "source_section": "calendari",
-      "shows": [
-        {
-          "datetime": "20261120 17:15",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261122 21:15",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261123 12:00",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261125 18:45",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261201 21:30",
           "room": null,
           "language": null
         }
@@ -2364,6 +2546,21 @@
     },
     {
       "cinema": "Zumzeig",
+      "title": "Los Cangrejos",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/los-cangrejos/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261129 17:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
       "title": "L’Emilie i el secret de les tempestes",
       "url": "https://www.zumzeigcine.coop/es/cine/films/lemilie-i-el-secret-de-les-tempestes/",
       "source_section": "calendari",
@@ -2540,7 +2737,7 @@
         }
       ],
       "labels": [],
-      "rating": "★ 8.5 <a href=\"https://www.imdb.com/title/tt45368240/\">IMDb</a>"
+      "rating": "★ 8.4 <a href=\"https://www.imdb.com/title/tt45368240/\">IMDb</a>"
     },
     {
       "cinema": "Zumzeig",
@@ -2571,6 +2768,61 @@
       ],
       "labels": [],
       "rating": "★ 10.0 <a href=\"https://www.imdb.com/title/tt37504700/\">IMDb</a>"
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "Rose",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/rose/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261120 21:15",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261121 22:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261122 19:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261124 12:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261125 17:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261126 21:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261129 21:30",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261202 12:00",
+          "room": null,
+          "language": null
+        },
+        {
+          "datetime": "20261203 21:30",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 7.7 <a href=\"https://www.imdb.com/title/tt25399154/\">IMDb</a>"
     },
     {
       "cinema": "Zumzeig",
