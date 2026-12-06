@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-05T17:34:20.009414+00:00",
+  "fetched_at": "2026-12-06T17:32:02.363529+00:00",
   "films": [
     {
       "cinema": "Espai Texas",
@@ -28,11 +28,6 @@
       "source_section": "cartellera-cinema",
       "shows": [
         {
-          "datetime": "20261205 16:15",
-          "room": null,
-          "language": null
-        },
-        {
           "datetime": "20261206 18:30",
           "room": null,
           "language": null
@@ -55,6 +50,21 @@
       ],
       "labels": [],
       "rating": null
+    },
+    {
+      "cinema": "Espai Texas",
+      "title": "CRONOS",
+      "url": "https://espaitexas.cat/pelicula/cronos/",
+      "source_section": "cartellera-cinema",
+      "shows": [
+        {
+          "datetime": "20261207 16:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 6.7 <a href=\"https://www.imdb.com/title/tt0104029/\">IMDb</a>"
     },
     {
       "cinema": "Espai Texas",
@@ -98,11 +108,6 @@
       "source_section": "cartellera-cinema",
       "shows": [
         {
-          "datetime": "20261205 18:00",
-          "room": null,
-          "language": null
-        },
-        {
           "datetime": "20261206 18:00",
           "room": null,
           "language": null
@@ -138,11 +143,6 @@
       "source_section": "cartellera-cinema",
       "shows": [
         {
-          "datetime": "20261205 18:00",
-          "room": null,
-          "language": null
-        },
-        {
           "datetime": "20261206 16:00",
           "room": null,
           "language": null
@@ -163,15 +163,25 @@
     },
     {
       "cinema": "Espai Texas",
+      "title": "LA VIOLINISTA",
+      "url": "https://espaitexas.cat/pelicula/la-violinista/",
+      "source_section": "cartellera-cinema",
+      "shows": [
+        {
+          "datetime": "20261207 16:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 5.9 <a href=\"https://www.imdb.com/title/tt6387506/\">IMDb</a>"
+    },
+    {
+      "cinema": "Espai Texas",
       "title": "SANGUINE",
       "url": "https://espaitexas.cat/pelicula/sanguine/",
       "source_section": "cartellera-cinema",
       "shows": [
-        {
-          "datetime": "20261205 20:30",
-          "room": null,
-          "language": null
-        },
         {
           "datetime": "20261206 20:30",
           "room": null,
@@ -200,26 +210,6 @@
       ],
       "labels": [],
       "rating": "★ 5.4 <a href=\"https://www.imdb.com/title/tt37799273/\">IMDb</a>"
-    },
-    {
-      "cinema": "Espai Texas",
-      "title": "SUCIA. PER QUÈ NO VAS FER RES?",
-      "url": "https://espaitexas.cat/pelicula/sucia-per-que-no-vas-fer-res/",
-      "source_section": "cartellera-cinema",
-      "shows": [
-        {
-          "datetime": "20261205 21:00",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261210 16:15",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": null
     },
     {
       "cinema": "Filmoteca",
@@ -256,74 +246,6 @@
       "rating": "★ 2.0 <a href=\"https://www.imdb.com/title/tt4520840/\">IMDb</a>"
     },
     {
-      "cinema": "Filmoteca",
-      "title": "O Som da Terra a Tremer (El so de la terra quan tremola)",
-      "url": "https://www.filmoteca.cat/web/ca/film/o-som-da-terra-tremer",
-      "source_section": "agenda-setmanal",
-      "shows": [
-        {
-          "datetime": "20261205 20:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [
-        "Rita Azevedo Gomes, 1990"
-      ],
-      "rating": "★ 6.9 <a href=\"https://www.imdb.com/title/tt0100656/\">IMDb</a>"
-    },
-    {
-      "cinema": "Filmoteca",
-      "title": "Salen las lobas (Clàudia Estrada, 2026)",
-      "url": "https://www.filmoteca.cat/web/ca/film/salen-las-lobas",
-      "source_section": "agenda-setmanal",
-      "shows": [
-        {
-          "datetime": "20261206 18:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [
-        "Clàudia Estrada, 2026"
-      ],
-      "rating": null
-    },
-    {
-      "cinema": "Filmoteca",
-      "title": "Samuel (Émilie Tronche, 2024)",
-      "url": "https://www.filmoteca.cat/web/ca/film/samuel",
-      "source_section": "agenda-setmanal",
-      "shows": [
-        {
-          "datetime": "20261206 17:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [
-        "Émilie Tronche, 2024"
-      ],
-      "rating": "★ 7.0 <a href=\"https://www.imdb.com/title/tt1969123/\">IMDb</a>"
-    },
-    {
-      "cinema": "Filmoteca",
-      "title": "Vers la tendresse | Clichy pour l'exemple (Alice Diop, 2006, 2016)",
-      "url": "https://www.filmoteca.cat/web/ca/film/vers-la-tendresse-clichy-pour-lexemple",
-      "source_section": "agenda-setmanal",
-      "shows": [
-        {
-          "datetime": "20261205 21:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [
-        "Alice Diop, 2006, 2016"
-      ],
-      "rating": null
-    },
-    {
       "cinema": "Phenomena",
       "title": "AKIRA (Proyección en 4K y VOSE) Akira",
       "url": "https://phenomena-experience.com/index?pag=ficha&evento=459",
@@ -340,33 +262,18 @@
     },
     {
       "cinema": "Phenomena",
-      "title": "DUNE: PARTE DOS (Proyección en Dolby Atmos, 4K y VOSE) Dune: Part Two",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=850",
+      "title": "EL PROYECTO DE LA BRUJA DE BLAIR (Proyección en 35mm y VOSE) The Blair Witch Project",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=354",
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261206 18:00",
+          "datetime": "20261207 15:15",
           "room": null,
           "language": null
         }
       ],
       "labels": [],
-      "rating": "★ 8.1 <a href=\"https://www.imdb.com/title/tt15239678/\">IMDb</a>"
-    },
-    {
-      "cinema": "Phenomena",
-      "title": "EL QUIMÉRICO INQUILINO (Proyección en VOSE) Le Locataire",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=2992",
-      "source_section": "cartelera",
-      "shows": [
-        {
-          "datetime": "20261206 15:20",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": "★ 7.6 <a href=\"https://www.imdb.com/title/tt0074811/\">IMDb</a>"
+      "rating": "★ 6.4 <a href=\"https://www.imdb.com/title/tt0185937/\">IMDb</a>"
     },
     {
       "cinema": "Phenomena",
@@ -385,43 +292,48 @@
     },
     {
       "cinema": "Phenomena",
-      "title": "SCROOGE Y LOS FANTASMAS DE LA NAVIDAD (Proyección en DOLBY ATMOS y  VOSE) Ebenezer",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=3050",
+      "title": "MALDITOS BASTARDOS (Proyección en 35mm y VOSE) Inglorious Basterds",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=1941",
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261205 21:15",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261208 20:00",
+          "datetime": "20261207 12:15",
           "room": null,
           "language": null
         }
       ],
       "labels": [],
-      "rating": "★ 7.5 <a href=\"https://www.imdb.com/title/tt38773219/\">IMDb</a>"
+      "rating": "★ 8.2 <a href=\"https://www.imdb.com/title/tt0361748/\">IMDb</a>"
     },
     {
       "cinema": "Phenomena",
-      "title": "THE DEVILS (LOS DEMONIOS) (Proyección en 4K y VOSE) The Devils",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=3019",
+      "title": "PROGRAMA DOBLE: DUNE PARTE UNO + PARTE DOS (Proyección en Dolby Atmos, 4K y VOSE) Dune Part One + Dune Part Two",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=2387",
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261205 23:35",
-          "room": null,
-          "language": null
-        },
-        {
-          "datetime": "20261217 15:20",
+          "datetime": "20261207 19:45",
           "room": null,
           "language": null
         }
       ],
       "labels": [],
-      "rating": "★ 7.5 <a href=\"https://www.imdb.com/title/tt0066993/\">IMDb</a>"
+      "rating": null
+    },
+    {
+      "cinema": "Phenomena",
+      "title": "QUÉ BELLO ES VIVIR (Proyección en 4K y VOSE) It's a Wonderful Life",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=2451",
+      "source_section": "cartelera",
+      "shows": [
+        {
+          "datetime": "20261207 17:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 8.3 <a href=\"https://www.imdb.com/title/tt0038650/\">IMDb</a>"
     },
     {
       "cinema": "Renoir Floridablanca",
@@ -430,22 +342,22 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261205 16:00",
+          "datetime": "20261206 16:00",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261205 18:15",
+          "datetime": "20261206 18:15",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261205 19:30",
+          "datetime": "20261206 19:30",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261205 21:50",
+          "datetime": "20261206 21:50",
           "room": null,
           "language": "subtitulada"
         }
@@ -455,18 +367,18 @@
     },
     {
       "cinema": "Renoir Floridablanca",
-      "title": "Dune: Parte Dos",
-      "url": "https://www.cinesrenoir.com/pelicula/dune-parte-dos/",
+      "title": "Dune",
+      "url": "https://www.cinesrenoir.com/pelicula/dune/",
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261205 22:00",
+          "datetime": "20261206 22:00",
           "room": null,
           "language": "subtitulada"
         }
       ],
       "labels": [],
-      "rating": "★ 8.1 <a href=\"https://www.imdb.com/title/tt15239678/\">IMDb</a>"
+      "rating": "★ 7.8 <a href=\"https://www.imdb.com/title/tt1160419/\">IMDb</a>"
     },
     {
       "cinema": "Renoir Floridablanca",
@@ -475,17 +387,17 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261205 16:00",
+          "datetime": "20261206 16:00",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261205 18:10",
+          "datetime": "20261206 18:10",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261205 20:20",
+          "datetime": "20261206 20:20",
           "room": null,
           "language": "Castellano"
         }
@@ -500,17 +412,17 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261205 15:50",
+          "datetime": "20261206 15:50",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261205 18:05",
+          "datetime": "20261206 18:05",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261205 20:20",
+          "datetime": "20261206 20:20",
           "room": null,
           "language": "Castellano"
         }
@@ -525,22 +437,22 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261205 15:45",
+          "datetime": "20261206 15:45",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261205 17:45",
+          "datetime": "20261206 17:45",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261205 20:30",
+          "datetime": "20261206 20:30",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261205 22:10",
+          "datetime": "20261206 22:10",
           "room": null,
           "language": "subtitulada"
         }
@@ -555,7 +467,7 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261205 22:20",
+          "datetime": "20261206 22:20",
           "room": null,
           "language": "Castellano"
         }
@@ -570,17 +482,17 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261205 16:00",
+          "datetime": "20261206 16:00",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261205 19:00",
+          "datetime": "20261206 19:00",
           "room": null,
           "language": "Castellano"
         },
         {
-          "datetime": "20261205 22:00",
+          "datetime": "20261206 22:00",
           "room": null,
           "language": "Castellano"
         }
@@ -595,18 +507,18 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261205 16:00",
+          "datetime": "20261206 16:00",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261205 19:00",
+          "datetime": "20261206 19:00",
           "room": null,
           "language": "subtitulada"
         }
       ],
       "labels": [],
-      "rating": "★ 7.7 <a href=\"https://www.imdb.com/title/tt32558705/\">IMDb</a>"
+      "rating": "★ 7.6 <a href=\"https://www.imdb.com/title/tt32558705/\">IMDb</a>"
     },
     {
       "cinema": "Renoir Floridablanca",
@@ -615,7 +527,7 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261205 22:30",
+          "datetime": "20261206 22:30",
           "room": null,
           "language": "Castellano"
         }
@@ -630,7 +542,7 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261205 22:35",
+          "datetime": "20261206 22:35",
           "room": null,
           "language": "subtitulada"
         }
@@ -645,17 +557,17 @@
       "source_section": "cartelera",
       "shows": [
         {
-          "datetime": "20261205 15:50",
+          "datetime": "20261206 15:50",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261205 18:00",
+          "datetime": "20261206 18:00",
           "room": null,
           "language": "subtitulada"
         },
         {
-          "datetime": "20261205 20:10",
+          "datetime": "20261206 20:10",
           "room": null,
           "language": "subtitulada"
         }
@@ -740,12 +652,12 @@
     },
     {
       "cinema": "Zumzeig",
-      "title": "Ensueño líquido",
-      "url": "https://www.zumzeigcine.coop/es/cine/films/ensueno-liquido/",
+      "title": "Festival Òmnium de Cinema: La família a escena",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/festival-omnium-de-cinema-la-familia-a-escena/",
       "source_section": "calendari",
       "shows": [
         {
-          "datetime": "20261205 18:00",
+          "datetime": "20261207 18:30",
           "room": null,
           "language": null
         }
@@ -771,21 +683,6 @@
         },
         {
           "datetime": "20261208 17:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": null
-    },
-    {
-      "cinema": "Zumzeig",
-      "title": "La belle année",
-      "url": "https://www.zumzeigcine.coop/es/cine/films/la-belle-annee/",
-      "source_section": "calendari",
-      "shows": [
-        {
-          "datetime": "20261205 19:30",
           "room": null,
           "language": null
         }
@@ -845,21 +742,6 @@
     },
     {
       "cinema": "Espai Texas",
-      "title": "CRONOS",
-      "url": "https://espaitexas.cat/pelicula/cronos/",
-      "source_section": "cartellera-cinema",
-      "shows": [
-        {
-          "datetime": "20261207 16:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": "★ 6.7 <a href=\"https://www.imdb.com/title/tt0104029/\">IMDb</a>"
-    },
-    {
-      "cinema": "Espai Texas",
       "title": "DETECTIU CONAN: EL CAS ESPECIAL Nº30",
       "url": "https://espaitexas.cat/pelicula/detectiu-conan-el-cas-especial-no30/",
       "source_section": "cartellera-cinema",
@@ -902,18 +784,18 @@
     },
     {
       "cinema": "Espai Texas",
-      "title": "LA VIOLINISTA",
-      "url": "https://espaitexas.cat/pelicula/la-violinista/",
+      "title": "SUCIA. PER QUÈ NO VAS FER RES?",
+      "url": "https://espaitexas.cat/pelicula/sucia-per-que-no-vas-fer-res/",
       "source_section": "cartellera-cinema",
       "shows": [
         {
-          "datetime": "20261207 16:00",
+          "datetime": "20261210 16:15",
           "room": null,
           "language": null
         }
       ],
       "labels": [],
-      "rating": "★ 5.9 <a href=\"https://www.imdb.com/title/tt6387506/\">IMDb</a>"
+      "rating": null
     },
     {
       "cinema": "Espai Texas",
@@ -927,6 +809,15 @@
           "language": null
         }
       ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Phenomena",
+      "title": "#titulo-2# #titulo-vo-2#",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=#id-evento-2#",
+      "source_section": "cartelera",
+      "shows": [],
       "labels": [],
       "rating": null
     },
@@ -972,12 +863,12 @@
     },
     {
       "cinema": "Phenomena",
-      "title": "DUNE (Proyección en Dolby Atmos, 4K y VOSE) DUNE",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=106",
+      "title": "DUNE: PARTE DOS (Proyección en Dolby Atmos, 4K y VOSE) Dune: Part Two",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=850",
       "source_section": "cartelera",
       "shows": [],
       "labels": [],
-      "rating": "★ 7.8 <a href=\"https://www.imdb.com/title/tt1160419/\">IMDb</a>"
+      "rating": "★ 8.1 <a href=\"https://www.imdb.com/title/tt15239678/\">IMDb</a>"
     },
     {
       "cinema": "Phenomena",
@@ -1116,18 +1007,12 @@
     },
     {
       "cinema": "Phenomena",
-      "title": "EL PROYECTO DE LA BRUJA DE BLAIR (Proyección en 35mm y VOSE) The Blair Witch Project",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=354",
+      "title": "EL QUIMÉRICO INQUILINO (Proyección en VOSE) Le Locataire",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=2992",
       "source_section": "cartelera",
-      "shows": [
-        {
-          "datetime": "20261207 15:15",
-          "room": null,
-          "language": null
-        }
-      ],
+      "shows": [],
       "labels": [],
-      "rating": "★ 6.4 <a href=\"https://www.imdb.com/title/tt0185937/\">IMDb</a>"
+      "rating": "★ 7.6 <a href=\"https://www.imdb.com/title/tt0074811/\">IMDb</a>"
     },
     {
       "cinema": "Phenomena",
@@ -1218,21 +1103,6 @@
       ],
       "labels": [],
       "rating": "★ 7.0 <a href=\"https://www.imdb.com/title/tt0096764/\">IMDb</a>"
-    },
-    {
-      "cinema": "Phenomena",
-      "title": "MALDITOS BASTARDOS (Proyección en 35mm y VOSE) Inglorious Basterds",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=1941",
-      "source_section": "cartelera",
-      "shows": [
-        {
-          "datetime": "20261207 12:15",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": "★ 8.2 <a href=\"https://www.imdb.com/title/tt0361748/\">IMDb</a>"
     },
     {
       "cinema": "Phenomena",
@@ -1551,36 +1421,6 @@
     },
     {
       "cinema": "Phenomena",
-      "title": "PROGRAMA DOBLE: DUNE PARTE UNO + PARTE DOS (Proyección en Dolby Atmos, 4K y VOSE) Dune Part One + Dune Part Two",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=2387",
-      "source_section": "cartelera",
-      "shows": [
-        {
-          "datetime": "20261207 19:45",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": null
-    },
-    {
-      "cinema": "Phenomena",
-      "title": "QUÉ BELLO ES VIVIR (Proyección en 4K y VOSE) It's a Wonderful Life",
-      "url": "https://phenomena-experience.com/index?pag=ficha&evento=2451",
-      "source_section": "cartelera",
-      "shows": [
-        {
-          "datetime": "20261207 17:00",
-          "room": null,
-          "language": null
-        }
-      ],
-      "labels": [],
-      "rating": "★ 8.3 <a href=\"https://www.imdb.com/title/tt0038650/\">IMDb</a>"
-    },
-    {
-      "cinema": "Phenomena",
       "title": "RESERVOIR DOGS (Proyección en 4K y VOSE) Reservoir Dogs",
       "url": "https://phenomena-experience.com/index?pag=ficha&evento=2487",
       "source_section": "cartelera",
@@ -1611,6 +1451,21 @@
     },
     {
       "cinema": "Phenomena",
+      "title": "SCROOGE Y LOS FANTASMAS DE LA NAVIDAD (Proyección en DOLBY ATMOS y  VOSE) Ebenezer",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=3050",
+      "source_section": "cartelera",
+      "shows": [
+        {
+          "datetime": "20261208 20:00",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 7.5 <a href=\"https://www.imdb.com/title/tt38773219/\">IMDb</a>"
+    },
+    {
+      "cinema": "Phenomena",
       "title": "SEXO, MENTIRAS Y CINTAS DE VÍDEO (Proyección en 35 mm y VOSE) Sex, Lies and Videotape",
       "url": "https://phenomena-experience.com/index?pag=ficha&evento=2591",
       "source_section": "cartelera",
@@ -1623,6 +1478,21 @@
       ],
       "labels": [],
       "rating": "★ 7.0 <a href=\"https://www.imdb.com/title/tt0098724/\">IMDb</a>"
+    },
+    {
+      "cinema": "Phenomena",
+      "title": "THE DEVILS (LOS DEMONIOS) (Proyección en 4K y VOSE) The Devils",
+      "url": "https://phenomena-experience.com/index?pag=ficha&evento=3019",
+      "source_section": "cartelera",
+      "shows": [
+        {
+          "datetime": "20261217 15:20",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": "★ 7.5 <a href=\"https://www.imdb.com/title/tt0066993/\">IMDb</a>"
     },
     {
       "cinema": "Phenomena",
@@ -1821,12 +1691,12 @@
     },
     {
       "cinema": "Zumzeig",
-      "title": "Festival Òmnium de Cinema: La família a escena",
-      "url": "https://www.zumzeigcine.coop/es/cine/films/festival-omnium-de-cinema-la-familia-a-escena/",
+      "title": "Ensueño líquido",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/ensueno-liquido/",
       "source_section": "calendari",
       "shows": [
         {
-          "datetime": "20261207 18:30",
+          "datetime": "20261205 18:00",
           "room": null,
           "language": null
         }
@@ -1857,6 +1727,21 @@
       "shows": [
         {
           "datetime": "20261228 18:15",
+          "room": null,
+          "language": null
+        }
+      ],
+      "labels": [],
+      "rating": null
+    },
+    {
+      "cinema": "Zumzeig",
+      "title": "La belle année",
+      "url": "https://www.zumzeigcine.coop/es/cine/films/la-belle-annee/",
+      "source_section": "calendari",
+      "shows": [
+        {
+          "datetime": "20261205 19:30",
           "room": null,
           "language": null
         }
