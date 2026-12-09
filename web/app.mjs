@@ -338,7 +338,7 @@ function boot() {
       el('feature-label').textContent='Avui · Destacada '+(index+1)+' / '+spotlight.length+' · '+cinemaCount+' '+(cinemaCount===1?'cinema':'cinemes');
       for(const [i,child] of Array.from(strip.children).entries()) child.setAttribute('aria-pressed',String(i===index));
     }
-    function posterTile(film,small=false) {
+    function posterTile(film,small=false,eager=false) {
       const tile=elem('span',null,'poster-tile'+(small?' poster-tile-small':''));
       tile.setAttribute('aria-hidden','true');
       tile.append(elem('span',small?film.title.slice(0,1):film.title,'poster-type'));
@@ -347,7 +347,7 @@ function boot() {
         const image=elem('img');
         image.alt='';
         image.decoding='async';
-        image.loading='lazy';
+        image.loading=eager?'eager':'lazy';
         image.referrerPolicy='no-referrer';
         image.addEventListener('error',()=>image.remove(),{once:true});
         image.src=source;
@@ -372,9 +372,13 @@ function boot() {
     }
     const cinemaLink=document.querySelector('.opening-nav a[href="#coverage"]');
     cinemaLink?.addEventListener('click',()=>{el('coverage').open=true;});
+    document.querySelector('.opening-tools a[href="#filters-more"]')?.addEventListener('click',()=>{
+      el('filters-more').open=true;
+    });
     const show = () => {
       for (const child of el('days').children) child.setAttribute('aria-pressed',String(child.dataset.key===picked));
-      el('selected').textContent=picked?upper(longDate.format(dateKey(picked))):'Pròxims set dies';
+      el('selected').textContent=picked===today?'Avui al cinema':picked?upper(longDate.format(dateKey(picked))):'Els pròxims set dies';
+      el('selected').title=picked===today?upper(longDate.format(dateKey(picked))):'';
       el('films').replaceChildren();
       const covered = picked?availableDays.has(picked):availableDays.size>0;
       const cinema = el('cinema').value;
@@ -389,7 +393,7 @@ function boot() {
         : query ? 'Cap pel·lícula de la selecció amb aquest títol i aquests filtres.'
         : unavailable[cinema] ? 'No hem pogut verificar els horaris d’aquest cinema.'
         : 'No hi ha pel·lícules amb cartell i sessions pendents confirmades per a aquesta selecció.';
-      for (const film of matches) {
+      for (const [index,film] of matches.entries()) {
         const card=elem('article',null,'card');
         const heading=elem('h3');
         const trigger=elem('button',null,'film-title gallery-trigger');
@@ -397,7 +401,7 @@ function boot() {
         trigger.setAttribute('aria-haspopup','dialog');
         trigger.title='Veure tots els horaris dels pròxims set dies';
         trigger.addEventListener('click',()=>openFilm(filmLookup.get(film.lookup),availableDays));
-        trigger.append(posterTile(film),elem('span',film.title+(film.year?' ('+film.year+')':''),'gallery-title'));
+        trigger.append(posterTile(film,false,index<4),elem('span',film.title+(film.year?' ('+film.year+')':''),'gallery-title'));
         heading.append(trigger);
         card.append(heading);
         if(film.score!==null) {
@@ -411,7 +415,7 @@ function boot() {
         const upcoming=elem('p',null,'gallery-session');
         upcoming.append(elem('span',next.cinema,'gallery-venue'),when);
         if(film.sessions.length>1) {
-          const more=elem('span','+'+(film.sessions.length-1),'session-count');
+          const more=elem('span','+'+(film.sessions.length-1)+(film.sessions.length===2?' sessió':' sessions'),'session-count');
           more.setAttribute('aria-label',(film.sessions.length-1)+' sessions més');
           upcoming.append(more);
         }

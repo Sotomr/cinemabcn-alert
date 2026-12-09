@@ -10,8 +10,8 @@
   <link rel="manifest" href="./galeria-manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./galeria-style.css">
-  <script type="module" src="./vint-app.mjs"></script>
+  <link rel="stylesheet" href="./programa-style.css">
+  <script type="module" src="./programa-app.mjs"></script>
 </head>
 <body>
   <a class="skip" href="#guide">Ves a la cartellera</a>
@@ -25,7 +25,7 @@
       </nav>
       <a class="brand" href="#portada" aria-label="Butaca BCN, portada">Butaca<span>BCN</span></a>
       <div class="opening-tools">
-        <a href="#search">Cerca</a>
+        <a href="#filters-more">Cerca</a>
         <button id="install" type="button" class="opening-install" hidden>Instal·la</button>
       </div>
     </header>
@@ -41,28 +41,34 @@
   </div>
   <main class="wrap" id="guide">
     <div class="programme-heading">
-      <h2>Cinema a Barcelona</h2>
+      <p class="programme-mark"><span aria-hidden="true">●</span> Cartellera · Barcelona</p>
       <p id="range" class="range">Horaris en hora de Barcelona</p>
     </div>
     <p id="status" class="status" role="status">Carregant la cartellera…</p>
     <noscript>Activa JavaScript per consultar la cartellera.</noscript>
     <div id="filters" hidden>
-      <div id="days" class="days" role="group" aria-label="Dia de la cartellera"></div>
-      <div class="finding">
-        <div class="searchrow">
-          <label for="search">Busca una pel·lícula</label>
-          <input id="search" type="search" enterkeyhint="search" autocomplete="off" maxlength="100" placeholder="Títol o nom original">
-        </div>
-        <div class="filterrow">
-          <label for="cinema">Cinema</label>
-          <select id="cinema"><option value="">Tots els cinemes</option></select>
-        </div>
-      </div>
+      <nav id="days" class="days" aria-label="Tria el dia de la cartellera"></nav>
     </div>
     <section class="results" aria-labelledby="selected">
-      <p class="eyebrow results-kicker">En cartellera</p>
-      <h2 id="selected"></h2>
-      <p id="matches" class="muted" role="status"></p>
+      <div class="results-heading">
+        <div>
+          <h2 id="selected"></h2>
+          <p id="matches" class="muted" role="status"></p>
+        </div>
+        <details id="filters-more" class="programme-filters">
+          <summary>Busca o filtra <span aria-hidden="true">+</span></summary>
+          <div class="finding">
+            <div class="searchrow">
+              <label for="search">Pel·lícula</label>
+              <input id="search" type="search" enterkeyhint="search" autocomplete="off" maxlength="100" placeholder="Títol o nom original">
+            </div>
+            <div class="filterrow">
+              <label for="cinema">Cinema</label>
+              <select id="cinema"><option value="">Tots els cinemes</option></select>
+            </div>
+          </div>
+        </details>
+      </div>
       <div id="films"></div>
     </section>
     <details id="coverage" hidden>

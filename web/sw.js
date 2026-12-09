@@ -1,8 +1,8 @@
-const shell = 'butaca-shell-v13';
+const shell = 'butaca-shell-v14';
 const snapshot = 'butaca-guide-v1';
 const path = name => new URL(name, self.registration.scope).href;
 const guide = path('guide.json');
-const assets = ['', 'index.html','galeria-style.css','vint-app.mjs','tmdb-logo.svg','galeria-manifest.webmanifest','icon-192.png','icon-512.png','butaca-cover.webp'].map(path);
+const assets = ['', 'index.html','programa-style.css','programa-app.mjs','tmdb-logo.svg','galeria-manifest.webmanifest','icon-192.png','icon-512.png','butaca-cover.webp'].map(path);
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(shell).then(cache => cache.addAll(assets)).then(() => self.skipWaiting()));
 });

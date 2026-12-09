@@ -22,8 +22,9 @@ def main():
         copyfile(source / name, args.output / name)
     for name in ("style.css", "app.mjs", "manifest.webmanifest"):
         copyfile(source / name, args.output / f"galeria-{name}")
-    for alias in ("galeria2-app.mjs", "vint-app.mjs"):
+    for alias in ("galeria2-app.mjs", "vint-app.mjs", "programa-app.mjs"):
         copyfile(source / "app.mjs", args.output / alias)
+    copyfile(source / "style.css", args.output / "programa-style.css")
     copyfile(args.guide, args.output / "guide.json")
 
 
