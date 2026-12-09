@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   guide:
-    if: github.repository == 'Sotomr/cinemabcn-alert' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.BUTACA_REFRESH_ENABLED == 'true')
+    if: github.repository == 'Sotomr/cinemabcn-alert' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
     runs-on: ubuntu-latest
