@@ -10,40 +10,21 @@
   <link rel="manifest" href="./galeria-manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./programa-style.css">
-  <script type="module" src="./programa-app.mjs"></script>
+  <link rel="stylesheet" href="./butaca-edic76.css">
+  <script type="module" src="./butaca-edic76.mjs"></script>
 </head>
 <body>
   <a class="skip" href="#guide">Ves a la cartellera</a>
-  <div class="cinema-cover" id="portada">
-    <img id="cover-default" class="cinema-cover-image" src="./butaca-cover.webp" alt="" fetchpriority="high" aria-hidden="true">
-    <img id="cover-feature" class="cinema-cover-image" alt="" aria-hidden="true" hidden>
-    <header class="mast">
-      <nav class="opening-nav" aria-label="Navegació principal">
-        <a href="#guide">Cartellera</a>
-        <a href="#coverage">Cinemes</a>
-      </nav>
-      <a class="brand" href="#portada" aria-label="Butaca BCN, portada">Butaca<span>BCN</span></a>
-      <div class="opening-tools">
-        <a href="#filters-more">Cerca</a>
-        <button id="install" type="button" class="opening-install" hidden>Instal·la</button>
-      </div>
-    </header>
-    <section class="opening-title" aria-labelledby="front-title">
-      <div class="opening-meta">
-        <p id="feature-label">Barcelona · Cinema en pantalla gran</p>
-        <a id="open-programme" class="opening-link" href="#guide">VEURE CARTELLERA <span aria-hidden="true">→</span></a>
-        <button id="open-feature" class="opening-link" type="button" hidden>VEURE SESSIONS <span aria-hidden="true">→</span></button>
-      </div>
-      <h1 id="front-title" aria-live="polite">En cartellera</h1>
-      <div id="featured-strip" class="featured-strip" role="group" aria-label="Pel·lícules destacades" hidden></div>
-    </section>
-  </div>
+  <header class="mast mast-editorial">
+    <a class="brand" href="./" aria-label="Butaca BCN, portada">Butaca<span>BCN</span></a>
+    <nav aria-label="Navegació principal">
+      <a href="#guide">Cartellera</a>
+      <a href="#coverage" id="go-cinemas">Cinemes</a>
+      <button id="install" type="button" class="opening-install" hidden>Instal·la</button>
+    </nav>
+  </header>
   <main class="wrap" id="guide">
-    <div class="programme-heading">
-      <p class="programme-mark"><span aria-hidden="true">●</span> Cartellera · Barcelona</p>
-      <p id="range" class="range">Horaris en hora de Barcelona</p>
-    </div>
+    <p id="range" class="range" hidden></p>
     <p id="status" class="status" role="status">Carregant la cartellera…</p>
     <noscript>Activa JavaScript per consultar la cartellera.</noscript>
     <div id="filters" hidden>
@@ -52,7 +33,7 @@
     <section class="results" aria-labelledby="selected">
       <div class="results-heading">
         <div>
-          <h2 id="selected"></h2>
+          <h1 id="selected"></h1>
           <p id="matches" class="muted" role="status"></p>
         </div>
         <details id="filters-more" class="programme-filters">
@@ -69,6 +50,7 @@
           </div>
         </details>
       </div>
+      <p id="empty-note" class="empty-note" hidden></p>
       <div id="films"></div>
     </section>
     <details id="coverage" hidden>

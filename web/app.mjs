@@ -46,7 +46,7 @@ export function guideStatus({asOf, today, cached, source, missingCore=[]}) {
   const stale = dayKey(asOf) !== today;
   const detail = [];
   if (cached) detail.push('Còpia desada al dispositiu.');
-  if (source==='backup') detail.push('El servidor mostra la còpia de reserva.');
+  if (source==='backup') detail.push('Últims horaris disponibles (còpia de reserva).');
   else if (source==='github' && !cached) detail.push('Cartellera automàtica.');
   if (stale) detail.push('No s’ha actualitzat avui.');
   if (missingCore.length) detail.push('Sense horaris verificats: '+missingCore.join(', ')+'.');
@@ -311,33 +311,6 @@ function boot() {
     const availableDays=new Set(days.map(dayKey).filter(key=>key>=since&&key<before));
     const filmLookup=new Map(uniqueFilms.map((film,id)=>[id,film]));
     const allFilms=uniqueFilms.map((film,id)=>({...film,lookup:id}));
-    const spotlight=featuredFilms(allFilms,today,now,availableDays);
-    const coverDefault=el('cover-default'), coverFeature=el('cover-feature'), strip=el('featured-strip');
-    let activeFeature=0, coverRequest=0;
-    function selectFeature(index) {
-      activeFeature=index;
-      const film=spotlight[index], source=artworkUrl(film.backdrop_path,'backdrop')??artworkUrl(film.poster_path), request=++coverRequest;
-      coverFeature.hidden=true;
-      coverDefault.hidden=false;
-      if(source) {
-        const image=new Image();
-        image.referrerPolicy='no-referrer';
-        image.onload=()=>{
-          if(request!==coverRequest) return;
-          coverFeature.referrerPolicy='no-referrer';
-          coverFeature.src=source;
-          coverFeature.hidden=false;
-          coverDefault.hidden=true;
-        };
-        image.src=source;
-      }
-      const title=el('front-title');
-      title.textContent=film.title;
-      title.style.setProperty('--title-scale',String(Math.max(4.1,Math.min(31,230/(Array.from(film.title).length+1)))));
-      const cinemaCount=new Set(film.sessions.map(s=>s.cinema)).size;
-      el('feature-label').textContent='Avui · Destacada '+(index+1)+' / '+spotlight.length+' · '+cinemaCount+' '+(cinemaCount===1?'cinema':'cinemes');
-      for(const [i,child] of Array.from(strip.children).entries()) child.setAttribute('aria-pressed',String(i===index));
-    }
     function posterTile(film,small=false,eager=false) {
       const tile=elem('span',null,'poster-tile'+(small?' poster-tile-small':''));
       tile.setAttribute('aria-hidden','true');
@@ -355,44 +328,45 @@ function boot() {
       }
       return tile;
     }
-    if(spotlight.length) {
-      for(const [index,film] of spotlight.entries()) {
-        const trigger=elem('button',null,'featured-pick');
-        trigger.type='button';
-        trigger.append(posterTile(film,true),elem('span',film.title,'featured-name'));
-        trigger.addEventListener('click',()=>selectFeature(index));
-        strip.append(trigger);
-      }
-      strip.hidden=spotlight.length<2;
-      selectFeature(0);
-      el('open-programme').hidden=true;
-      const feature=el('open-feature');
-      feature.hidden=false;
-      feature.addEventListener('click',()=>openFilm(filmLookup.get(spotlight[activeFeature].lookup),availableDays));
-    }
-    const cinemaLink=document.querySelector('.opening-nav a[href="#coverage"]');
-    cinemaLink?.addEventListener('click',()=>{el('coverage').open=true;});
-    document.querySelector('.opening-tools a[href="#filters-more"]')?.addEventListener('click',()=>{
-      el('filters-more').open=true;
-    });
+    el('go-cinemas').addEventListener('click',()=>{el('coverage').open=true;});
+    const tomorrow=days[1]&&dayKey(days[1]);
+    // Never open on a blank programme after the last screening of the day.
+    const nextDay=[...availableDays].find(key=>key>today&&dailyProgram(allFilms,key,'',now,'',availableDays).length);
+    const hasToday=dailyProgram(allFilms,today,'',now,'',availableDays).length>0;
+    const rawToday=moviesOn(allFilms,today,'',now,'',availableDays);
+    if(!hasToday&&nextDay) picked=nextDay;
     const show = () => {
       for (const child of el('days').children) child.setAttribute('aria-pressed',String(child.dataset.key===picked));
-      el('selected').textContent=picked===today?'Avui al cinema':picked?upper(longDate.format(dateKey(picked))):'Els pròxims set dies';
-      el('selected').title=picked===today?upper(longDate.format(dateKey(picked))):'';
+      el('selected').textContent=picked===today?'Avui al cinema':picked===tomorrow?'Demà al cinema':picked?upper(longDate.format(dateKey(picked))):'Els pròxims set dies';
       el('films').replaceChildren();
       const covered = picked?availableDays.has(picked):availableDays.size>0;
       const cinema = el('cinema').value;
       const query=el('search').value.trim();
-      const allMatches = covered?dailyProgram(allFilms,picked,cinema,new Date(),query,availableDays):[];
-      const displayedInHero = picked===today&&!cinema&&!query ? new Set(spotlight.map(f=>f.lookup)) : new Set();
-      const matches=allMatches.filter(f=>!displayedInHero.has(f.lookup));
-      const total=allMatches.length;
-      el('matches').textContent = total
-        ? total+(total===1?' pel·lícula seleccionada':' pel·lícules seleccionades')+(displayedInHero.size?' · '+Math.min(total,displayedInHero.size)+' a la portada':'')
-        : !covered ? 'L’última actualització no cobreix aquest dia.'
-        : query ? 'Cap pel·lícula de la selecció amb aquest títol i aquests filtres.'
-        : unavailable[cinema] ? 'No hem pogut verificar els horaris d’aquest cinema.'
-        : 'No hi ha pel·lícules amb cartell i sessions pendents confirmades per a aquesta selecció.';
+      const visibleNow=new Date();
+      const matches = covered?dailyProgram(allFilms,picked,cinema,visibleNow,query,availableDays):[];
+      const total=matches.length;
+      const dateLabel=picked?longDate.format(dateKey(picked)):'Vista setmanal';
+      el('matches').textContent=upper(dateLabel)+(total?' · '+total+(total===1?' pel·lícula':' pel·lícules'):'');
+      const empty=el('empty-note');
+      let message='';
+      if(!total) {
+        message=!covered?'Encara no tenim horaris verificats per a aquest dia.'
+          : query?'No hem trobat cap títol amb aquests filtres.'
+          : unavailable[cinema]?'No hem pogut verificar els horaris d’aquest cinema.'
+          : moviesOn(allFilms,picked,cinema,visibleNow,'',availableDays).length
+            ?'Hi ha sessions, però encara no tenim cartells verificats per a aquesta selecció.'
+            : picked===today?'Les sessions confirmades d’avui ja han acabat.':'Encara no tenim sessions confirmades per a aquesta selecció.';
+      } else if(!hasToday&&picked===nextDay&&!query&&!cinema) {
+        message=rawToday.length?'Avui falten cartells verificats. Et mostro el proper dia amb selecció.':'Les sessions d’avui ja han acabat. Et mostro el proper dia amb sessions.';
+      }
+      empty.textContent=message;
+      empty.hidden=!message;
+      if(!total&&picked===today&&nextDay&&!query&&!cinema) {
+        const jump=elem('button',nextDay===tomorrow?'Veure les sessions de demà →':'Veure el proper dia amb sessions →','text-action');
+        jump.type='button';
+        jump.addEventListener('click',()=>{picked=nextDay;show();el('selected').scrollIntoView();});
+        empty.append(' ',jump);
+      }
       for (const [index,film] of matches.entries()) {
         const card=elem('article',null,'card');
         const heading=elem('h3');
@@ -428,7 +402,7 @@ function boot() {
       chip.type='button';
       chip.dataset.key=key;
       chip.setAttribute('aria-label',day?longDate.format(day)+(isToday?', avui':''):'Tots els pròxims set dies');
-      if(day) chip.append(elem('span',isToday?'Avui':shortDay.format(day).replace(/\.$/,'')),elem('b',formatter({day:'numeric'}).format(day)));
+      if(day) chip.append(elem('span',isToday?'Avui':key===tomorrow?'Demà':shortDay.format(day).replace(/\.$/,'')),elem('b',formatter({day:'numeric'}).format(day)));
       chip.addEventListener('click',() => {picked=key;show();});
       el('days').append(chip);
     }
