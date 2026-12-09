@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {artworkUrl,featuredFilms,bookingLink,cinemaSessions,consolidate,dateChoices,dayKey,filmWeek,guideStatus,matchesTitle,moviesOn,providerLinks,rollingDays,scoreFrom} from './app.mjs';
+import {artworkUrl,featuredFilms,bookingLink,cinemaSessions,consolidate,dailyProgram,dateChoices,dayKey,filmWeek,guideStatus,matchesTitle,moviesOn,providerLinks,rollingDays,scoreFrom} from './app.mjs';
 test('rolling Barcelona dates start today even midweek and cross month and DST boundaries',()=>{
   const now=new Date('2026-03-27T23:30:00Z');
   assert.deepEqual(rollingDays(now).map(dayKey),[
@@ -122,15 +122,35 @@ test('artwork URLs accept only a canonical path to fixed TMDb image sizes',()=>{
   }
   assert.equal(artworkUrl('/abc.jpg','other'),null);
 });
-test('featured films preserve IMDb ordering among current shows, fill with future titles and cap at four',()=>{
+test('featured films use only today’s same ranked poster selection',()=>{
   const now=new Date('2026-12-09T15:00:00+01:00');
   const times=['2026-12-09T19:00:00+01:00','2026-12-10T19:00:00+01:00'];
-  const films=Array.from({length:6},(_,i)=>({title:'Film '+i,lookup:i,scores:{imdb:i},sessions:[{at:times[i<2?0:1]}]}));
+  const films=Array.from({length:6},(_,i)=>({title:'Film '+i,lookup:i,poster_path:'/verified.jpg',scores:{imdb:i},sessions:[{at:times[i<2?0:1]}]}));
   const picks=featuredFilms(films,'2026-12-09',now,new Set(['2026-12-09','2026-12-10']));
-  assert.deepEqual(picks.map(x=>x.lookup),[1,0,5,4]);
+  assert.deepEqual(picks.map(x=>x.lookup),[1,0]);
 });
 test('grouped cinema listings retain validated artwork from a matching record',()=>{
   const [film]=consolidate([{title:'Cinema'},{title:'Cinema',poster_path:'/poster.jpg',backdrop_path:'/backdrop.jpg'}]);
   assert.equal(film.poster_path,'/poster.jpg');
   assert.equal(film.backdrop_path,'/backdrop.jpg');
+});
+
+test('daily selection caps the ranked titles before applying filters and never admits missing posters',()=>{
+  const now=new Date('2026-12-09T15:00:00+01:00');
+  const today='2026-12-09', tomorrow='2026-12-10', days=new Set([today,tomorrow]);
+  const films=Array.from({length:25},(_,i)=>({
+    lookup:i,title:'Title '+i,poster_path:i===24?null:'/official.jpg',
+    scores:i===0?{}:{imdb:5+i/10},
+    sessions:[{at:today+'T20:00:00+01:00',cinema:i%2?'Verdi':'Balmes'},
+      ...(i<6?[{at:tomorrow+'T20:00:00+01:00',cinema:'Balmes'}]:[])]
+  }));
+  const top=dailyProgram(films,today,'',now,'',days);
+  assert.deepEqual(top.map(f=>f.lookup),Array.from({length:20},(_,i)=>23-i));
+  assert.equal(dailyProgram(films,today,'Balmes',now,'',days).length,10);
+  assert.equal(dailyProgram(films,today,'',now,'Title 1',days).some(f=>f.lookup===1),false);
+  assert.equal(dailyProgram(films,tomorrow,'',now,'',days).at(-1).lookup,0);
+  const week=dailyProgram(films,'','',now,'',days);
+  assert.equal(week.length,24);
+  assert.equal(week.find(f=>f.lookup===4).sessions.length,2);
+  assert.equal(week.find(f=>f.lookup===3).sessions.length,1);
 });

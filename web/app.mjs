@@ -58,15 +58,7 @@ export function artworkUrl(path, type='poster') {
   return 'https://image.tmdb.org/t/p/'+(type==='poster'?'w342':'w1280')+path;
 }
 export function featuredFilms(films,today,now,days) {
-  const rankedToday=days.has(today)?moviesOn(films,today,'',now,'',days):[];
-  const rankedWeek=moviesOn(films,'','',now,'',days);
-  const seen=new Set();
-  return [...rankedToday,...rankedWeek].filter(film=>{
-    const id=film.lookup??JSON.stringify([film.title,film.year]);
-    if(seen.has(id)) return false;
-    seen.add(id);
-    return true;
-  }).slice(0,4);
+  return days.has(today)?dailyProgram(films,today,'',now,'',days).slice(0,4):[];
 }
 export function consolidate(films) {
   const groups=[], titles=new Map();
@@ -146,6 +138,23 @@ export function moviesOn(films, key, cinema, now = new Date(), query='', days=nu
   }).filter(film => film.sessions.length)
     .sort((a,b) => Number(rankingSource(b)==='imdb')-Number(rankingSource(a)==='imdb') ||
       (b.score??-1)-(a.score??-1) || a.title.localeCompare(b.title,'ca'));
+}
+export const DAILY_LIMIT=20;
+export function dailyProgram(films,key,cinema,now=new Date(),query='',days=null) {
+  const withPosters=films.filter(f=>artworkUrl(f.poster_path));
+  const topFor=day=>moviesOn(withPosters,day,'',now,'',days).slice(0,DAILY_LIMIT);
+  if(key) {
+    return days&&!days.has(key)?[]:moviesOn(topFor(key),key,cinema,now,query,days);
+  }
+  const pickedDays=days??new Set(rollingDays(now??new Date()).map(dayKey));
+  const pickedFilms=new Map();
+  for(const day of pickedDays) for(const film of topFor(day)) {
+    const id=film.lookup??imdbId(film)??JSON.stringify([film.title,film.year]);
+    const entry=pickedFilms.get(id);
+    if(entry) entry.sessions.push(...film.sessions);
+    else pickedFilms.set(id,{...film,sessions:[...film.sessions]});
+  }
+  return moviesOn([...pickedFilms.values()],'',cinema,now,query,pickedDays);
 }
 export function filmWeek(film, keys, now=new Date()) {
   return moviesOn([film],'','',now,'',keys)[0]?.sessions??[];
@@ -307,7 +316,7 @@ function boot() {
     let activeFeature=0, coverRequest=0;
     function selectFeature(index) {
       activeFeature=index;
-      const film=spotlight[index], source=artworkUrl(film.backdrop_path,'backdrop'), request=++coverRequest;
+      const film=spotlight[index], source=artworkUrl(film.backdrop_path,'backdrop')??artworkUrl(film.poster_path), request=++coverRequest;
       coverFeature.hidden=true;
       coverDefault.hidden=false;
       if(source) {
@@ -326,7 +335,7 @@ function boot() {
       title.textContent=film.title;
       title.style.setProperty('--title-scale',String(Math.max(4.1,Math.min(31,230/(Array.from(film.title).length+1)))));
       const cinemaCount=new Set(film.sessions.map(s=>s.cinema)).size;
-      el('feature-label').textContent='Destacada · '+(index+1)+' / '+spotlight.length+' · '+cinemaCount+' '+(cinemaCount===1?'cinema':'cinemes');
+      el('feature-label').textContent='Avui · Destacada '+(index+1)+' / '+spotlight.length+' · '+cinemaCount+' '+(cinemaCount===1?'cinema':'cinemes');
       for(const [i,child] of Array.from(strip.children).entries()) child.setAttribute('aria-pressed',String(i===index));
     }
     function posterTile(film,small=false) {
@@ -370,13 +379,16 @@ function boot() {
       const covered = picked?availableDays.has(picked):availableDays.size>0;
       const cinema = el('cinema').value;
       const query=el('search').value.trim();
-      const matches = covered?moviesOn(allFilms,picked,cinema,new Date(),query,availableDays):[];
-      el('matches').textContent = matches.length
-        ? matches.length+(matches.length===1?' pel·lícula amb sessions publicades':' pel·lícules amb sessions publicades')
+      const allMatches = covered?dailyProgram(allFilms,picked,cinema,new Date(),query,availableDays):[];
+      const displayedInHero = picked===today&&!cinema&&!query ? new Set(spotlight.map(f=>f.lookup)) : new Set();
+      const matches=allMatches.filter(f=>!displayedInHero.has(f.lookup));
+      const total=allMatches.length;
+      el('matches').textContent = total
+        ? total+(total===1?' pel·lícula seleccionada':' pel·lícules seleccionades')+(displayedInHero.size?' · '+Math.min(total,displayedInHero.size)+' a la portada':'')
         : !covered ? 'L’última actualització no cobreix aquest dia.'
-        : query ? 'Cap pel·lícula amb aquest títol i aquests filtres.'
+        : query ? 'Cap pel·lícula de la selecció amb aquest títol i aquests filtres.'
         : unavailable[cinema] ? 'No hem pogut verificar els horaris d’aquest cinema.'
-        : 'No hi ha sessions pendents confirmades per a aquesta selecció.';
+        : 'No hi ha pel·lícules amb cartell i sessions pendents confirmades per a aquesta selecció.';
       for (const film of matches) {
         const card=elem('article',null,'card');
         const heading=elem('h3');
