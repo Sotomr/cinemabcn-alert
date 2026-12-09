@@ -39,15 +39,6 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Comprovar la configuració
-        env:
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-        run: |
-          if [ -z "$TMDB_API_KEY" ]; then
-            echo "::error::Falta el secret TMDB_API_KEY."
-            exit 1
-          fi
-
       - name: Preparar les dades oficials d’IMDb
         shell: bash
         run: |
@@ -84,10 +75,10 @@ jobs:
           for name in ("Verdi", "Mooby Balmes"):
               if not g["cinemas"].get(name) or name in g["unavailable"]:
                   raise SystemExit(f"No s'ha pogut verificar {name}; es conserva la guia anterior.")
-          combined = sum({"imdb", "tmdb"} <= f.get("scores", {}).keys() for f in films)
-          if not combined:
-              raise SystemExit("Cap nota doble verificada; es conserva la guia anterior.")
-          print(f"Guia verificada: {len(films)} pel·lícules, {combined} amb les dues notes.")
+          rated = sum(isinstance(f.get("scores", {}).get("imdb"), (int, float)) for f in films)
+          if not rated:
+              raise SystemExit("Cap nota IMDb verificada; es conserva la guia anterior.")
+          print(f"Guia verificada: {len(films)} pel·lícules, {rated} amb nota IMDb.")
           PY
 
       - name: Desar l’última guia al repositori privat
