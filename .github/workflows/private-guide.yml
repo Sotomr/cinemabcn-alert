@@ -106,7 +106,7 @@ jobs:
           # owner-private readers a small authenticated response without a binary redirect.
           gzip -n -c "$file" | base64 -w 0 > "$RUNNER_TEMP/butaca-guide.base64"
           test "$(wc -c < "$RUNNER_TEMP/butaca-guide.base64")" -lt 60000
-          { printf 'BUTACA_PRIVATE_GUIDE_V1\\n'; cat "$RUNNER_TEMP/butaca-guide.base64"; } > "$RUNNER_TEMP/butaca-release-body"
+          { echo 'BUTACA_PRIVATE_GUIDE_V1'; cat "$RUNNER_TEMP/butaca-guide.base64"; } > "$RUNNER_TEMP/butaca-release-body"
           gh release edit "$tag" --repo "$PRIVATE_GUIDE_REPO" --notes-file "$RUNNER_TEMP/butaca-release-body" >/dev/null
           gh release view "$tag" --repo "$PRIVATE_GUIDE_REPO" --json body --jq .body \
             | tail -n +2 | base64 -d | gzip -dc > "$RUNNER_TEMP/butaca-verified-metadata.json"
