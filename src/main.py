@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 from config import load_settings
 from models import Film
-from notifier import send_telegram_messages
+from notifier import require_private_chat, send_telegram_messages
 from ratings import enrich_films_with_external_ratings
 from scrapers.cartelera_cines import CarteleraCinesScraper
 from scrapers.filmoteca import FilmotecaScraper
@@ -45,9 +45,21 @@ def main() -> int:
     parser.add_argument("--from-snapshot", type=Path, help="Previsualització local, sense xarxa ni enviaments")
     parser.add_argument("--at", help="Rellotge ISO 8601 per reproduir un snapshot")
     parser.add_argument("--output", type=Path, default=Path("data/run"))
+    parser.add_argument("--verify-telegram", action="store_true", help="Verifica el destí privat sense enviar cap missatge")
     parser.add_argument("--scheduled", action="store_true", help="Enviament només dilluns i dijous")
     args = parser.parse_args()
     settings = load_settings()
+    if args.verify_telegram:
+        if not settings.telegram_bot_token or not settings.telegram_chat_id:
+            logger.error("Falten les credencials de Telegram.")
+            return 1
+        try:
+            require_private_chat(settings.telegram_bot_token, settings.telegram_chat_id)
+        except Exception as exc:
+            logger.error("No s’ha verificat el destí privat de Telegram (%s).", type(exc).__name__)
+            return 1
+        logger.info("Destí privat de Telegram verificat. No s’ha enviat res.")
+        return 0
     tz = ZoneInfo(settings.timezone)
     if args.at:
         supplied = datetime.fromisoformat(args.at)
@@ -114,6 +126,7 @@ def main() -> int:
                  "No s’han pogut verificar: " + ", ".join(missing_core) +
                  ". No s’envia el rànquing com si fos complet."]
     try:
+        require_private_chat(settings.telegram_bot_token, settings.telegram_chat_id)
         send_telegram_messages(settings.telegram_bot_token, settings.telegram_chat_id, parts)
     except Exception as exc:
         # requests HTTP errors may contain the Telegram token in their URL.

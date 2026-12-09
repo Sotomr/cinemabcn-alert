@@ -39,6 +39,12 @@ jobs:
         run: |
           python src/main.py --from-snapshot data/latest_snapshot.json --at 2026-12-08T17:00:00+01:00
           python scripts/package_web.py --guide data/run/guide.json --output data/run/site
+      - name: Verificar el canal privat sense enviar res
+        if: github.event_name == 'workflow_dispatch' && !inputs.send
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python src/main.py --verify-telegram
       - name: Obtenir notes oficials IMDb per a l’avís privat
         if: github.event_name != 'pull_request'
         run: |

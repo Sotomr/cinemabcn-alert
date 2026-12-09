@@ -24,6 +24,20 @@ _LABEL = {
 }
 
 
+def require_private_chat(token: str, chat_id: str) -> None:
+    """Never send a personal digest to a group, channel, or unexpected chat."""
+    response = requests.post(
+        f"https://api.telegram.org/bot{token}/getChat",
+        json={"chat_id": chat_id},
+        timeout=15,
+    )
+    response.raise_for_status()
+    payload = response.json()
+    chat = payload.get("result") or {}
+    if not payload.get("ok") or chat.get("type") != "private" or str(chat.get("id")) != chat_id:
+        raise ValueError("Telegram destination is not the configured private chat")
+
+
 def send_telegram_message(token: str, chat_id: str, text: str) -> None:
     """Compatibilidad: un solo bloque de texto (puede partirse por longitud)."""
     send_telegram_messages(token, chat_id, _chunk_text(text, TELEGRAM_MAX))
