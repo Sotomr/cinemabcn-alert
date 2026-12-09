@@ -102,6 +102,15 @@ jobs:
           gh release upload "$tag" "$file" --repo "$PRIVATE_GUIDE_REPO"
           gh release download "$tag" --repo "$PRIVATE_GUIDE_REPO" --pattern "$new" --output "$RUNNER_TEMP/verified-guide.json"
           cmp "$file" "$RUNNER_TEMP/verified-guide.json"
+          # Keep only the current snapshot in private release metadata. This gives
+          # owner-private readers a small authenticated response without a binary redirect.
+          gzip -n -c "$file" | base64 -w 0 > "$RUNNER_TEMP/butaca-guide.base64"
+          test "$(wc -c < "$RUNNER_TEMP/butaca-guide.base64")" -lt 60000
+          { printf 'BUTACA_PRIVATE_GUIDE_V1\\n'; cat "$RUNNER_TEMP/butaca-guide.base64"; } > "$RUNNER_TEMP/butaca-release-body"
+          gh release edit "$tag" --repo "$PRIVATE_GUIDE_REPO" --notes-file "$RUNNER_TEMP/butaca-release-body" >/dev/null
+          gh release view "$tag" --repo "$PRIVATE_GUIDE_REPO" --json body --jq .body \
+            | tail -n +2 | base64 -d | gzip -dc > "$RUNNER_TEMP/butaca-verified-metadata.json"
+          cmp "$file" "$RUNNER_TEMP/butaca-verified-metadata.json"
           while IFS= read -r old; do
             if [[ "$old" =~ ^guide-[0-9]+-[0-9]+\.json$ && "$old" != "$new" ]]; then
               gh release delete-asset "$tag" "$old" --repo "$PRIVATE_GUIDE_REPO" --yes
