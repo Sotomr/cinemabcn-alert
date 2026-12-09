@@ -73,9 +73,9 @@ jobs:
             export CINEMA_PROVIDER_RATINGS_CSV="$RUNNER_TEMP/cinema-provider-ratings.csv"
           fi
           if [ "${{ github.event_name }}" = schedule ]; then
-            python src/main.py --scheduled
+            python src/main.py --scheduled >/dev/null
           else
-            python src/main.py
+            python src/main.py >/dev/null
           fi
       - name: Preparar els fitxers de la guia diària (sense publicar)
         if: always() && github.event_name != 'pull_request'
