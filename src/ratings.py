@@ -10,13 +10,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from statistics import mean
 
+from imdb_identity import match_imdb_ids
 from models import Film
 
 logger = logging.getLogger(__name__)
 _ID = re.compile(r"tt[0-9]{7,12}\Z")
 _IMDB_LINK = re.compile(r'\bhref=["\']https://www\.imdb\.com/title/(tt[0-9]{7,12})/(?=["\'])')
-_NAMES = {"imdb": "IMDb", "letterboxd": "Letterboxd", "filmin": "Filmin"}
-_SCALES = {"imdb": {10.0}, "letterboxd": {5.0, 10.0}, "filmin": {5.0, 10.0}}
+SCORE_WEIGHTS = {"imdb": 0.7, "tmdb": 0.3}
+_NAMES = {"imdb": "IMDb", "tmdb": "TMDb"}
 
 
 @dataclass(frozen=True)
@@ -26,18 +27,26 @@ class RatingSummary:
     imdb_id: str | None = None
 
 
+def score_summary(scores: dict[str, float], identity: str | None) -> RatingSummary | None:
+    values = {source: val for source in SCORE_WEIGHTS if (val := _normalized(scores.get(source), 10)) is not None}
+    if not values:
+        return None
+    if len(values) == 1:
+        return RatingSummary(next(iter(values.values())), values, identity)
+    if not identity or not _ID.fullmatch(identity):
+        return None
+    score = round(sum(value * SCORE_WEIGHTS[source] for source, value in values.items()), 4)
+    return RatingSummary(score, values, identity)
+
+
 def rating_summary(film: Film) -> RatingSummary | None:
-    """Read trusted structured score data, including from serialized snapshots."""
+    """Read trusted structured score data, including current serialized snapshots."""
     stored = getattr(film, "_external_rating_summary", None)
     if isinstance(stored, RatingSummary):
         return stored
+    identity = imdb_id(film)
     raw = film.rating or ""
-    if not (match := re.match(r"^★\s*([0-9]+(?:\.[0-9]+)?)", raw)):
-        return None
-    score = _normalized(match[1], 10)
-    if score is None:
-        return None
-    if re.match(r"^★\s*[\d.]+\s+\([123]/3\)", raw):
+    if re.match(r"^★\s*[\d.]+\s+\([12]/2\)", raw):
         plain = re.sub(r"<[^>]*>", "", raw)
         scores = {
             source: val
@@ -45,15 +54,23 @@ def rating_summary(film: Film) -> RatingSummary | None:
             if (item := re.search(rf" · {label} ([0-9]+(?:\.[0-9]+)?)(?: · |$)", plain))
             and (val := _normalized(item[1], 10)) is not None
         }
-        if not scores:
+        if "imdb" in scores and not identity:
             return None
-    else:
-        # Legacy strings often display an IMDb link next to a TMDb score.
-        scores = {"tmdb": score}
-    return RatingSummary(score, scores, _imdb_id(film))
+        return score_summary(scores, identity)
+    # Earlier snapshot formats stored explicitly labeled TMDb only. Do not
+    # parse the retired equal-weight aggregates from other rating providers.
+    match = re.match(r"^★\s*([0-9]+(?:\.[0-9]+)?)\s+TMDb(?:\s|$)", raw)
+    return score_summary({"tmdb":match[1]}, identity) if match else None
 
 
-def _imdb_id(film: Film) -> str | None:
+def set_tmdb_score(film: Film, score: float, external_imdb_id: str | None) -> None:
+    """Record the exact identity returned by TMDb alongside its unrounded score."""
+    value = _normalized(score, 10)
+    if value is not None:
+        film._verified_tmdb_score = (value, external_imdb_id)
+
+
+def imdb_id(film: Film) -> str | None:
     candidate = getattr(film, "imdb_id", None)
     if isinstance(candidate, str) and _ID.fullmatch(candidate):
         return candidate
@@ -61,7 +78,7 @@ def _imdb_id(film: Film) -> str | None:
     return match[1] if match else None
 
 
-def _normalized(raw: str, scale: float) -> float | None:
+def _normalized(raw: str | float | None, scale: float) -> float | None:
     try:
         n = float(raw)
     except (ValueError, TypeError):
@@ -96,42 +113,22 @@ def _load_imdb(path: Path, ids: set[str]) -> dict[str, float]:
     return scores
 
 
-def _load_providers(path: Path, ids: set[str]) -> dict[str, dict[str, float]]:
-    result: dict[str, dict[str, float]] = {}
-    conflicts: set[tuple[str, str]] = set()
-    if not ids or not path.is_file():
-        return result
-    try:
-        with path.open(encoding="utf-8-sig", newline="") as handle:
-            rows = csv.DictReader(handle)
-            if not {"imdb_id", "source", "rating", "scale"} <= set(rows.fieldnames or ()):
-                raise ValueError("calen les columnes imdb_id,source,rating,scale")
-            for row in rows:
-                film_id = (row["imdb_id"] or "").strip()
-                source = (row["source"] or "").strip().casefold()
-                if film_id not in ids or source not in _SCALES:
-                    continue
-                try:
-                    scale = float(row["scale"])
-                except (ValueError, TypeError):
-                    continue
-                if scale not in _SCALES[source]:
-                    continue
-                score = _normalized(row["rating"], scale)
-                if score is None:
-                    continue
-                values = result.setdefault(film_id, {})
-                if source in values and values[source] != score:
-                    conflicts.add((film_id, source))
-                values[source] = score
-    except (OSError, UnicodeError, csv.Error, ValueError) as exc:
-        logger.warning("Notes importades: no s'ha pogut llegir el CSV (%s)", exc)
-        return {}
-    for film_id, source in conflicts:
-        result[film_id].pop(source, None)
-    if conflicts:
-        logger.warning("Notes importades: %d combinacions pel·lícula/font amb valors en conflicte", len(conflicts))
-    return result
+def identify_films_with_imdb(
+    films: Iterable[Film],
+    *,
+    data_dir: Path,
+    imdb_basics_path: Path | None = None,
+    imdb_akas_path: Path | None = None,
+) -> None:
+    unresolved = [film for film in films if not imdb_id(film)]
+    external_ids = match_imdb_ids(
+        unresolved,
+        imdb_basics_path or data_dir / "title.basics.tsv.gz",
+        imdb_akas_path or data_dir / "title.akas.tsv.gz",
+    )
+    for film in unresolved:
+        if id(film) in external_ids:
+            film.imdb_id = external_ids[id(film)]
 
 
 def enrich_films_with_external_ratings(
@@ -139,38 +136,52 @@ def enrich_films_with_external_ratings(
     *,
     data_dir: Path,
     imdb_ratings_path: Path | None = None,
-    provider_ratings_path: Path | None = None,
+    imdb_basics_path: Path | None = None,
+    imdb_akas_path: Path | None = None,
+    resolve_ids: bool = True,
 ) -> dict[str, int]:
-    """Apply a simple mean of available requested sources on a common 0–10 scale.
+    """Apply 70% IMDb / 30% TMDb only when verified identities agree.
 
-    Keep the prior (explicitly labeled) TMDb score when none is available.
-    The official IMDb data takes precedence over an IMDb import. Reporting
-    counts cover distinct IDs, not repeated cinema entries for the same film.
+    Never penalize missing sources. Scores from other providers are excluded.
     """
-    pairs = [(film, film_id) for film in films if (film_id := _imdb_id(film))]
-    ids = {film_id for _, film_id in pairs}
-    imdb = _load_imdb(imdb_ratings_path or data_dir / "title.ratings.tsv.gz", ids)
-    imported = _load_providers(provider_ratings_path or data_dir / "provider_ratings.csv", ids)
-    contributors: dict[str, set[str]] = {name: set() for name in _NAMES}
-    for film, film_id in pairs:
-        scores = dict(imported.get(film_id, {}))
-        if film_id in imdb:
-            scores["imdb"] = imdb[film_id]
+    films = list(films)
+    if resolve_ids:
+        identify_films_with_imdb(
+            films, data_dir=data_dir, imdb_basics_path=imdb_basics_path, imdb_akas_path=imdb_akas_path,
+        )
+    pairs = [(film, imdb_id(film)) for film in films]
+    imdb = _load_imdb(imdb_ratings_path or data_dir / "title.ratings.tsv.gz", {identity for _,identity in pairs if identity})
+    contributors: dict[str, set] = {name: set() for name in _NAMES}
+    for film, identity in pairs:
+        scores = {}
+        if identity in imdb:
+            scores["imdb"] = imdb[identity]
+        if (tmdb := getattr(film, "_verified_tmdb_score", None)) and (
+            not identity or tmdb[1] == identity
+        ):
+            scores["tmdb"] = tmdb[0]
         if not scores:
+            previous = rating_summary(film)
+            # Old scores can still be displayed on snapshots by rating_summary;
+            # never merge them with freshly sourced scores lacking shared proof.
+            if previous:
+                for source in previous.scores:
+                    contributors[source].add(identity or id(film))
+            continue
+        summary = score_summary(scores, identity)
+        if summary is None:
             continue
         breakdown = []
-        for source, label in _NAMES.items():
-            if source not in scores:
-                continue
-            contributors[source].add(film_id)
+        for source, value in summary.scores.items():
+            label = _NAMES[source]
             if source == "imdb":
-                label = f'<a href="https://www.imdb.com/title/{film_id}/">IMDb</a>'
-            breakdown.append(f"{label} {scores[source]:.1f}")
-        if "imdb" not in scores:
-            breakdown.append(f'<a href="https://www.imdb.com/title/{film_id}/">fitxa IMDb</a>')
-        combined = mean(scores.values())
-        film._external_rating_summary = RatingSummary(combined, scores, film_id)
-        film.rating = f"★ {combined:.1f} ({len(scores)}/3) · " + " · ".join(breakdown)
-    result = {source: len(found) for source, found in contributors.items()}
+                label = f'<a href="https://www.imdb.com/title/{identity}/">IMDb</a>'
+            breakdown.append(f"{label} {value}")
+            contributors[source].add(identity or id(film))
+        if identity and "imdb" not in scores:
+            breakdown.append(f'<a href="https://www.imdb.com/title/{identity}/">fitxa IMDb</a>')
+        film._external_rating_summary = summary
+        film.rating = f"★ {summary.score:.1f} ({len(scores)}/2) · " + " · ".join(breakdown)
+    result = {source: len(found) for source,found in contributors.items()}
     logger.info("Cobertura de notes per font (títols únics): %s", result)
     return result

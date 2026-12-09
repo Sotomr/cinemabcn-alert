@@ -76,3 +76,17 @@ def test_rating_links_use_exact_ids_or_explicitly_labeled_searches():
     assert not links["filmin"]["exact"] and "%2F" in links["filmin"]["url"]
     bogus = film_links("Una", "https://example.com/")
     assert not bogus["imdb"]["exact"] and "example.com" not in bogus["imdb"]["url"]
+
+
+def test_groups_title_across_venues_without_combining_known_remakes():
+    a = make("La ciutat", "20261210 18:00")
+    b = make("LA CIUTAT (VOSE)", "20261210 20:00", cinema="Balmes")
+    guide = build_guide([a,b], {}, ["Verdi","Balmes"], at(10))
+    assert len(guide["films"]) == 1
+    assert len(guide["films"][0]["sessions"]) == 2
+    new = make("La ciutat (2026)", "20261212 16:00", cinema="Balmes")
+    old = make("La ciutat (1991)", "20261212 17:00")
+    new.imdb_id, old.imdb_id = "tt1234567","tt7654321"
+    guide = build_guide([a,new,old], {}, ["Verdi","Balmes"], at(10))
+    assert len(guide["films"]) == 3
+    assert {film["imdb_id"] for film in guide["films"]} == {None,"tt1234567","tt7654321"}

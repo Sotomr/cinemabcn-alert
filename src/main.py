@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -12,7 +11,7 @@ from zoneinfo import ZoneInfo
 from config import load_settings
 from models import Film
 from notifier import require_private_chat, send_telegram_messages
-from ratings import enrich_films_with_external_ratings
+from ratings import enrich_films_with_external_ratings, identify_films_with_imdb
 from scrapers.cartelera_cines import CarteleraCinesScraper
 from scrapers.filmoteca import FilmotecaScraper
 from scrapers.phenomena import PhenomenaScraper
@@ -44,6 +43,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Properes sessions de cinema de Barcelona")
     parser.add_argument("--from-snapshot", type=Path, help="Previsualització local, sense xarxa ni enviaments")
     parser.add_argument("--at", help="Rellotge ISO 8601 per reproduir un snapshot")
+    parser.add_argument("--ratings-data", type=Path, help="Carpeta privada de datasets IMDb i CSV de notes")
     parser.add_argument("--output", type=Path, default=Path("data/run"))
     parser.add_argument("--verify-telegram", action="store_true", help="Verifica el destí privat sense enviar cap missatge")
     parser.add_argument("--scheduled", action="store_true", help="Enviament només dilluns i dijous")
@@ -90,21 +90,20 @@ def main() -> int:
                 if why:
                     unavailable[name] = why
                 films.extend(result)
-        _, end = seven_days(now)
-        start = now
-        target = [f for f in films if any(
-            t is not None and start <= t < end
-            for t in (session_time(s.datetime, now) for s in f.shows)
-        )]
-        # Prioritize the useful window. Existing TMDb links are identity only.
+    target = [f for f in films if any(
+        t is not None and week_start <= t < week_end
+        for t in (session_time(s.datetime, now) for s in f.shows)
+    )]
+    ratings_data = args.ratings_data or settings.data_dir
+    if not args.from_snapshot or args.ratings_data:
+        identify_films_with_imdb(target, data_dir=ratings_data)
+    if not args.from_snapshot:
         enrich_films_with_ratings(
             target, settings.tmdb_api_key, data_dir=settings.data_dir,
             max_films=settings.tmdb_max_films, min_votes=settings.tmdb_min_votes,
         )
-        ratings_csv = os.getenv("CINEMA_PROVIDER_RATINGS_CSV")
-        enrich_films_with_external_ratings(
-            target, data_dir=settings.data_dir, provider_ratings_path=Path(ratings_csv) if ratings_csv else None,
-        )
+    if not args.from_snapshot or args.ratings_data:
+        enrich_films_with_external_ratings(target, data_dir=ratings_data, resolve_ids=False)
 
     guide = build_guide(films, unavailable, configured, now, complete_week=True)
     digest = build_guide(films, unavailable, configured, now)
