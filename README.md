@@ -1,6 +1,6 @@
 # Cinema BCN
 
-Cartellera setmanal personal en català. La web mostra **dilluns a diumenge** i
+Cartellera setmanal personal en català. La web mostra **avui i els sis dies següents** i
 permet filtrar per dia i cinema. L’avís de Telegram destaca només les sessions
 **futures** i s’envia **els dilluns i dijous**. No cal instal·lar una app de
 l’App Store: la web es pot afegir a la pantalla d’inici quan està allotjada per
@@ -17,7 +17,9 @@ HTTPS.
 - La mitjana és sobre **10**, amb el mateix pes per font i només quan la
   pel·lícula és la mateixa. **IMDb** es llegeix del seu dataset oficial per a ús
   personal/no comercial. **Letterboxd** i **Filmin** només entren amb dades
-  obtingudes amb permís i importades (CSV). Si no hi ha cap d’aquestes notes,
+  obtingudes amb permís i importades (CSV). Cada títol enllaça a IMDb, FilmAffinity, Filmin i Letterboxd: quan no hi ha
+  una fitxa identificada, s’obre una cerca pel títol. FilmAffinity no entra
+  automàticament a la mitjana. Si no hi ha cap d’aquestes notes,
   **TMDb** s’etiqueta com a font alternativa. Sense nota, la sessió es manté.
   Una fitxa enllaçada a IMDb no és una nota d’IMDb.
 
@@ -52,8 +54,8 @@ res a Telegram. Per provar la consulta real sense notificacions:
 SKIP_TELEGRAM=1 python src/main.py
 ```
 
-El directori `data/run/` conté `guide.json` (la setmana sencera quan les fonts
-n’han publicat les dades) i `telegram-preview.txt` (la selecció futura).
+El directori `data/run/` conté `guide.json` (els set dies següents amb les sessions que les fonts
+hagin publicat) i `telegram-preview.txt` (la selecció futura).
 Per configurar TMDb i Telegram pots partir de `.env.example`. L’execució
 programada obté el dataset IMDb en un fitxer temporal; si falla, segueix amb
 les fonts disponibles.

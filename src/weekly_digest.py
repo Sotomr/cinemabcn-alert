@@ -5,7 +5,7 @@ import html
 import re
 from collections import defaultdict
 from datetime import datetime, timedelta
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 from zoneinfo import ZoneInfo
 
 from models import Film
@@ -16,22 +16,35 @@ DAYS = ("dl.", "dt.", "dc.", "dj.", "dv.", "ds.", "dg.")
 NAMES = {"imdb": "IMDb", "letterboxd": "Letterboxd", "filmin": "Filmin", "tmdb": "TMDb"}
 
 
-def window(now: datetime) -> tuple[datetime, datetime]:
-    """Mon–Wed and Thu–Sun, with manual previews starting at the current time."""
+def seven_days(now: datetime) -> tuple[datetime, datetime]:
+    """Seven consecutive Barcelona dates: today and the next six."""
     if now.tzinfo is None:
         raise ValueError("A timezone-aware clock is required")
-    weekday = now.weekday()
-    days = (3 if weekday < 3 else 7) - weekday
-    end = (now + timedelta(days=days)).replace(hour=0, minute=0, second=0, microsecond=0)
+    start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    return start, start + timedelta(days=7)
+
+
+def window(now: datetime) -> tuple[datetime, datetime]:
+    """Telegram and the web share the seven dates; Telegram excludes past times."""
+    _, end = seven_days(now)
     return now, end
 
 
-def week_window(now: datetime) -> tuple[datetime, datetime]:
-    """The seven Barcelona calendar days, including dates already elapsed."""
-    if now.tzinfo is None:
-        raise ValueError("A timezone-aware clock is required")
-    start = (now - timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
-    return start, start + timedelta(days=7)
+def film_links(title: str, imdb_id: str | None) -> dict:
+    term = title.strip()[:160]
+    confirmed = bool(imdb_id and re.fullmatch(r"tt[0-9]{7,12}", imdb_id))
+    return {
+        "imdb": {"label": "IMDb", "exact": confirmed, "url":
+                 f"https://www.imdb.com/title/{imdb_id}/" if confirmed
+                 else "https://www.imdb.com/find/?" + urlencode({"q": term, "s": "tt"})},
+        "filmaffinity": {"label": "FilmAffinity", "exact": False, "url":
+                         "https://www.filmaffinity.com/es/search.php?" + urlencode({"stext": term, "stype": "title"})},
+        "filmin": {"label": "Filmin", "exact": False, "url":
+                   "https://www.filmin.es/busqueda/texto/" + quote(term, safe="")},
+        "letterboxd": {"label": "Letterboxd", "exact": confirmed, "url":
+                       f"https://letterboxd.com/imdb/{imdb_id}" if confirmed
+                       else "https://letterboxd.com/search/films/" + quote(term, safe="") + "/"},
+    }
 
 
 def display_title(title: str) -> str:
@@ -72,7 +85,7 @@ def build_guide(
     *,
     complete_week: bool = False,
 ) -> dict:
-    start, end = week_window(now) if complete_week else window(now)
+    start, end = seven_days(now) if complete_week else window(now)
     groups: dict[str, dict] = {}
     counts = dict.fromkeys(configured, 0)
     unique_sessions: set[tuple[str, str, str, str, str]] = set()
@@ -90,7 +103,8 @@ def build_guide(
         # cinemas: remakes and identical translated titles are common.
         key = summary.imdb_id if summary and summary.imdb_id else film.cinema + ":" + film_title_dedupe_key(film.title)
         item = groups.setdefault(key, dict(title=title, score=score, source=source,
-                                            source_count=source_count, scores=scores, sessions=[]))
+                                            source_count=source_count, scores=scores,
+                                            links=film_links(title, summary.imdb_id if summary else None), sessions=[]))
         if (source_count, score is not None) > (item["source_count"], item["score"] is not None):
             item.update(score=score, source=source, source_count=source_count, scores=scores)
         for show, epoch in times:

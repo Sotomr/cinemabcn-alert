@@ -2,7 +2,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from models import Film, Show
-from weekly_digest import build_guide, telegram_guide, window
+from weekly_digest import build_guide, film_links, telegram_guide, window
 
 MADRID = ZoneInfo("Europe/Madrid")
 
@@ -15,14 +15,14 @@ def make(title, *times, cinema="Verdi", rating=None, url="https://example.com/fi
     return Film(cinema, title, url, "official", [Show(t) for t in times], rating=rating)
 
 
-def test_half_week_windows_in_local_time():
-    assert window(at(7))[1] == at(10, 0)
-    assert window(at(10))[1] == at(14, 0)
-    assert window(at(13))[1] == at(14, 0)
+def test_rolling_seven_days_do_not_reset_on_monday():
+    assert window(at(7))[1] == at(14, 0)
+    assert window(at(10))[1] == at(17, 0)
+    assert window(at(13))[1] == at(20, 0)
 
 
 def test_keeps_future_unrated_and_filters_past_and_other_period():
-    film = make("Pel·lícula & més", "20261207 07:59", "20261209 20:30", "20261210 00:00", "bad")
+    film = make("Pel·lícula & més", "20261207 07:59", "20261209 20:30", "20261214 00:00", "bad")
     guide = build_guide([film], {"Balmes": "timeout"}, ["Verdi", "Balmes"], at(7))
     assert guide["cinemas"] == {"Verdi": 1, "Balmes": 0}
     assert [s["at"][:16] for s in guide["films"][0]["sessions"]] == ["2026-12-09T20:30"]
@@ -52,16 +52,27 @@ def test_echoes_no_verified_sessions_without_claiming_cinema_closed():
     assert "No he pogut confirmar" in telegram_guide(guide)[0]
 
 
-def test_web_keeps_seven_days_and_does_not_make_up_missing_past_dates():
+def test_web_keeps_today_and_next_six_dates_even_across_two_weeks():
     now = at(10)
-    film = make("Mostra", "20261207 18:00", "20261213 20:30", "20261214 01:00")
+    film = make("Mostra", "20261209 18:00", "20261213 20:30", "20261216 23:59", "20261217 00:00")
     guide = build_guide([film], {}, ["Verdi"], now, complete_week=True)
-    assert guide["start"].startswith("2026-12-07")
-    assert guide["before"].startswith("2026-12-14")
-    assert [s["at"][:10] for s in guide["films"][0]["sessions"]] == ["2026-12-07", "2026-12-13"]
+    assert guide["start"].startswith("2026-12-10")
+    assert guide["before"].startswith("2026-12-17")
+    assert [s["at"][:10] for s in guide["films"][0]["sessions"]] == ["2026-12-13", "2026-12-16"]
 
 
 def test_provider_timezone_iso_is_accepted():
     t = make("Prova", "2026-12-10T18:00:00+01:00", "2026-12-10T18:00:00")
     g = build_guide([t], {}, ["Verdi"], at(10), complete_week=True)
     assert [s["at"] for s in g["films"][0]["sessions"]] == ["2026-12-10T18:00:00+01:00"]
+
+
+
+def test_rating_links_use_exact_ids_or_explicitly_labeled_searches():
+    links = film_links("Una / altra & més", "tt1234567")
+    assert set(links) == {"imdb", "filmaffinity", "filmin", "letterboxd"}
+    assert links["imdb"]["exact"] and links["imdb"]["url"].endswith("/tt1234567/")
+    assert links["letterboxd"]["url"].endswith("/imdb/tt1234567")
+    assert not links["filmin"]["exact"] and "%2F" in links["filmin"]["url"]
+    bogus = film_links("Una", "https://example.com/")
+    assert not bogus["imdb"]["exact"] and "example.com" not in bogus["imdb"]["url"]

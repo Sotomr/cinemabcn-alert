@@ -7,13 +7,16 @@ const shortDay = formatter({weekday:'short'});
 const time = formatter({hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const formattedScore = new Intl.NumberFormat('ca-ES', {maximumFractionDigits:1,minimumFractionDigits:1});
 const sources = {imdb:'IMDb',letterboxd:'Letterboxd',filmin:'Filmin',tmdb:'TMDb'};
+const providers = {
+  imdb:['IMDb','imdb.com'], filmaffinity:['FilmAffinity','filmaffinity.com'],
+  filmin:['Filmin','filmin.es'], letterboxd:['Letterboxd','letterboxd.com']
+};
 const mandatory = ['Verdi','Mooby Balmes'];
 export const dayKey = date => dayFormat.format(date);
 const dateKey = key => new Date(key+'T12:00:00Z');
 const upper = str => str.charAt(0).toUpperCase()+str.slice(1);
-export function weekDays(now = new Date()) {
+export function rollingDays(now = new Date()) {
   const local = dateKey(dayKey(now));
-  local.setUTCDate(local.getUTCDate()-(local.getUTCDay()+6)%7);
   return Array.from({length:7},(_,i) => {
     const day = new Date(local);
     day.setUTCDate(day.getUTCDate()+i);
@@ -36,6 +39,15 @@ export function bookingLink(value) {
     return ['https:','http:'].includes(url.protocol)&&!url.username&&!url.password?url.href:null;
   } catch {return null;}
 }
+export function providerLinks(links = {}) {
+  return Object.entries(providers).flatMap(([key,[name,domain]]) => {
+    const item = links?.[key], href = bookingLink(item?.url);
+    if (!href) return [];
+    const url = new URL(href);
+    if (url.protocol!=='https:' || ![domain,'www.'+domain].includes(url.hostname)) return [];
+    return [{key, name, href, exact:item.exact===true}];
+  });
+}
 function rankCinema(name) {
   if (/verdi/i.test(name)) return 0;
   if (/balmes/i.test(name)) return 1;
@@ -49,12 +61,17 @@ function boot() {
     if (className) node.className = className;
     return node;
   };
-  const now = new Date(), today = dayKey(now), days = weekDays(now);
+  const now = new Date(), today = dayKey(now), days = rollingDays(now);
   let picked = today, pendingInstall;
   const status = (message,warning=false) => {
     el('status').textContent=message;
     el('status').dataset.warning=String(warning);
   };
+  const checkDate = () => {
+    if (!document.hidden && dayKey(new Date())!==today) window.location.reload();
+  };
+  document.addEventListener('visibilitychange',checkDate);
+  setInterval(checkDate,60_000);
   el('range').textContent = shortDate.formatRange(days[0],days[6])+' · Hora de Barcelona';
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
   window.addEventListener('beforeinstallprompt',event => {
@@ -72,7 +89,7 @@ function boot() {
     const {films,cinemas={},unavailable={}} = data??{};
     if (!Array.isArray(films) || !Number.isFinite(Date.parse(data.as_of)) || !Number.isFinite(Date.parse(data.before))) throw new Error('Dades no vàlides');
     const before = dayKey(new Date(data.before));
-    const since = dayKey(weekDays(new Date(data.as_of))[0]);
+    const since = dayKey(new Date(Number.isFinite(Date.parse(data.start))?data.start:data.as_of));
     const entries = new Set([...Object.keys(cinemas),...Object.keys(unavailable)]);
     for (const film of films) for (const session of (film.sessions??[])) if (session.cinema) entries.add(session.cinema);
     for (const name of mandatory) if (![...entries].some(n => rankCinema(n)===rankCinema(name))) entries.add(name);
@@ -89,14 +106,12 @@ function boot() {
       for (const child of el('days').children) child.setAttribute('aria-pressed',String(child.dataset.key===picked));
       el('selected').textContent=upper(longDate.format(dateKey(picked)));
       el('films').replaceChildren();
-      const elapsed = picked<dayKey(new Date());
       const covered = picked>=since&&picked<before;
       const cinema = el('cinema').value;
-      const matches = covered?moviesOn(films,picked,cinema,elapsed?null:new Date()):[];
+      const matches = covered?moviesOn(films,picked,cinema):[];
       el('matches').textContent = matches.length
-        ? (elapsed?'Dia passat · ':'')+matches.length+(matches.length===1?' pel·lícula amb sessions publicades':' pel·lícules amb sessions publicades')
+        ? matches.length+(matches.length===1?' pel·lícula amb sessions publicades':' pel·lícules amb sessions publicades')
         : !covered ? 'L’última actualització no cobreix aquest dia.'
-        : elapsed ? 'Aquest dia ja ha passat. No hi ha horaris guardats per a aquesta selecció.'
         : unavailable[cinema] ? 'No hem pogut verificar els horaris d’aquest cinema.'
         : 'No hi ha sessions pendents confirmades per a aquesta selecció.';
       for (const film of matches) {
@@ -110,13 +125,27 @@ function boot() {
           if (notes.length===1&&notes[0][0]==='tmdb') score.append(' (alternativa)');
         } else score.textContent='Encara sense nota verificada';
         card.append(score);
+        const links = providerLinks(film.links);
+        if (links.length) {
+          const list = elem('ul',null,'source-links');
+          list.setAttribute('aria-label','Fitxes i cerques de '+film.title);
+          for (const {name,href,exact} of links) {
+            const item=elem('li');
+            const link=elem('a',name+(exact?'':' · Cerca'));
+            link.href=href;
+            link.setAttribute('aria-label',(exact?'Fitxa de ':'Cerca de ')+film.title+' a '+name);
+            item.append(link);
+            list.append(item);
+          }
+          card.append(list);
+        }
         const times=elem('ul',null,'times');
         for (const session of film.sessions) {
           const line=elem('li');
           const when=elem('time',time.format(new Date(session.at)));
           when.dateTime=session.at;
           line.append(when,elem('span',[session.cinema,session.language,session.room].filter(Boolean).join(' · '),'meta'));
-          const href=elapsed?null:bookingLink(session.url);
+          const href=bookingLink(session.url);
           if(href) {
             const link=elem('a','Fitxa ↗');
             link.href=href;
@@ -133,8 +162,7 @@ function boot() {
       const key=dayKey(day), chip=elem('button',null,'day');
       chip.type='button';
       chip.dataset.key=key;
-      chip.dataset.elapsed=String(key<today);
-      chip.setAttribute('aria-label',longDate.format(day)+(key<today?', dia passat':key===today?', avui':''));
+      chip.setAttribute('aria-label',longDate.format(day)+(key===today?', avui':''));
       chip.append(elem('span',shortDay.format(day).replace(/\.$/,'')),elem('b',formatter({day:'numeric'}).format(day)));
       chip.addEventListener('click',() => {picked=key;show();});
       el('days').append(chip);

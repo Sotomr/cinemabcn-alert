@@ -19,7 +19,7 @@ from scrapers.phenomena import PhenomenaScraper
 from scrapers.zumzeig import ZumzeigScraper
 from storage import load_snapshot
 from tmdb_ratings import enrich_films_with_ratings
-from weekly_digest import build_guide, session_time, telegram_guide, week_window
+from weekly_digest import build_guide, session_time, telegram_guide, seven_days
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger("cinema_alert")
@@ -58,7 +58,7 @@ def main() -> int:
         now = datetime.now(tz)
     if args.at and not args.from_snapshot:
         parser.error("--at es reserva per a previsualitzacions amb --from-snapshot")
-    week_start, week_end = week_window(now)
+    week_start, week_end = seven_days(now)
     options = dict(start=week_start.date(), end=(week_end - timedelta(days=1)).date())
     scrapers = [CarteleraCinesScraper("Verdi", **options), PhenomenaScraper(),
                 CarteleraCinesScraper("Mooby Balmes", **options), FilmotecaScraper(), ZumzeigScraper()]
@@ -78,7 +78,8 @@ def main() -> int:
                 if why:
                     unavailable[name] = why
                 films.extend(result)
-        start, end = week_window(now)
+        _, end = seven_days(now)
+        start = now
         target = [f for f in films if any(
             t is not None and start <= t < end
             for t in (session_time(s.datetime, now) for s in f.shows)
