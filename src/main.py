@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -12,7 +11,7 @@ from zoneinfo import ZoneInfo
 from config import load_settings
 from models import Film
 from notifier import require_private_chat, send_telegram_messages
-from ratings import enrich_films_with_external_ratings
+from ratings import enrich_films_with_external_ratings, identify_films_with_imdb
 from scrapers.cartelera_cines import CarteleraCinesScraper
 from scrapers.filmoteca import FilmotecaScraper
 from scrapers.phenomena import PhenomenaScraper
@@ -95,17 +94,16 @@ def main() -> int:
         t is not None and week_start <= t < week_end
         for t in (session_time(s.datetime, now) for s in f.shows)
     )]
+    ratings_data = args.ratings_data or settings.data_dir
+    if not args.from_snapshot or args.ratings_data:
+        identify_films_with_imdb(target, data_dir=ratings_data)
     if not args.from_snapshot:
         enrich_films_with_ratings(
             target, settings.tmdb_api_key, data_dir=settings.data_dir,
             max_films=settings.tmdb_max_films, min_votes=settings.tmdb_min_votes,
         )
     if not args.from_snapshot or args.ratings_data:
-        ratings_csv = os.getenv("CINEMA_PROVIDER_RATINGS_CSV") if not args.from_snapshot else None
-        enrich_films_with_external_ratings(
-            target, data_dir=args.ratings_data or settings.data_dir,
-            provider_ratings_path=Path(ratings_csv) if ratings_csv else None,
-        )
+        enrich_films_with_external_ratings(target, data_dir=ratings_data, resolve_ids=False)
 
     guide = build_guide(films, unavailable, configured, now, complete_week=True)
     digest = build_guide(films, unavailable, configured, now)

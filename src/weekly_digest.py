@@ -10,11 +10,15 @@ from zoneinfo import ZoneInfo
 
 from models import Film
 from imdb_identity import film_identity_hint, title_key
-from ratings import imdb_id, rating_summary
+from ratings import SCORE_WEIGHTS, imdb_id, rating_summary
 from utils import film_title_dedupe_key
 
 DAYS = ("dl.", "dt.", "dc.", "dj.", "dv.", "ds.", "dg.")
-NAMES = {"imdb": "IMDb", "letterboxd": "Letterboxd", "filmin": "Filmin", "filmaffinity": "FilmAffinity", "tmdb": "TMDb"}
+RATING_LABELS = {
+    frozenset({"imdb","tmdb"}): "IMDb 70% + TMDb 30%",
+    frozenset({"imdb"}): "Només IMDb",
+    frozenset({"tmdb"}): "Només TMDb",
+}
 
 
 def seven_days(now: datetime) -> tuple[datetime, datetime]:
@@ -110,8 +114,9 @@ def build_guide(
         summary = rating_summary(film)
         score = summary.score if summary else None
         scores = summary.scores if summary else {}
-        source = " + ".join(NAMES.get(k, k) for k in scores)
-        source_count = len(set(scores) - {"tmdb"})
+        source = RATING_LABELS.get(frozenset(scores), "")
+        source_count = len(scores)
+        weights = dict(SCORE_WEIGHTS) if source_count == 2 else {}
         # A known conflict never absorbs an unidentified showing. Exact title
         # fallback is allowed only when the observed identities and years agree.
         ambiguous = len(identities[normalized]) > 1 or len(years[normalized]) > 1
@@ -122,7 +127,7 @@ def build_guide(
             film.cinema if (ambiguous and year is None) or len(normalized) < 4 else "",
         )
         item = groups.setdefault(key, dict(title=title, score=score, source=source,
-                                            source_count=source_count, scores=scores,
+                                            source_count=source_count, scores=scores, weights=weights,
                                             imdb_id=identifier, year=year, aliases=[],
                                             links=film_links(title, identifier), sessions=[]))
         if item["title"] != title and title not in item["aliases"]:
@@ -136,7 +141,7 @@ def build_guide(
                     if name != item["title"] and name not in item["aliases"]:
                         item["aliases"].append(name)
         if (source_count, score is not None) > (item["source_count"], item["score"] is not None):
-            item.update(score=score, source=source, source_count=source_count, scores=scores)
+            item.update(score=score, source=source, source_count=source_count, scores=scores, weights=weights)
         for show, epoch in times:
             if epoch is None or not start <= epoch < end:
                 continue
@@ -173,7 +178,7 @@ def telegram_guide(guide: dict, top: int = 6, max_sessions_per_film: int = 12) -
         footer += "\n<b>Sense verificar:</b> " + ", ".join(
             html.escape(c) for c in guide["unavailable"]
         )
-    footer += "\n<i>Només hi surten sessions ja publicades per les fonts. TMDb és una alternativa, no una nota IMDb.</i>"
+    footer += "\n<i>Només hi surten sessions ja publicades per les fonts. Mitjana de 70% IMDb i 30% TMDb quan hi ha les dues notes. Amb una sola font, es mostra aquella nota.</i>"
     items = guide["films"]
     if not items:
         return [head + "\n\nNo he pogut confirmar sessions futures en aquest període.\n\n" + footer]

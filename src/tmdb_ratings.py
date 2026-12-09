@@ -12,7 +12,9 @@ from typing import Dict, Optional
 
 import requests
 
+from imdb_identity import film_identity_hint, title_key
 from models import Film
+from ratings import imdb_id, set_tmdb_score
 from utils import DEFAULT_HEADERS, normalize_title
 
 logger = logging.getLogger(__name__)
@@ -51,7 +53,7 @@ def sort_films_for_tmdb_priority(films: list[Film], tz_name: str) -> list[Film]:
     )
 
 # Nueva versión de caché si cambian criterios de confianza (evita notas viejas ★ 0.0)
-_CACHE_FILENAME = "tmdb_cache_v9.json"
+_CACHE_FILENAME = "tmdb_cache_v10.json"
 
 
 def _int_env(name: str, default: int) -> int:
@@ -224,84 +226,69 @@ def _merge_tmdb_results(pool: dict[int, dict], results: list[dict]) -> None:
 
 TMDB_SEARCH = "https://api.themoviedb.org/3/search/movie"
 TMDB_MOVIE = "https://api.themoviedb.org/3/movie"
+TMDB_FIND = "https://api.themoviedb.org/3/find"
 
 
 def _cache_path(data_dir: Path) -> Path:
     return data_dir / _CACHE_FILENAME
 
 
-def _load_cache(path: Path) -> Dict[str, str]:
+def _load_cache(path: Path) -> Dict[str, dict]:
     if not path.is_file():
         return {}
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        cache = json.loads(path.read_text(encoding="utf-8"))
+        return cache if isinstance(cache, dict) else {}
     except (json.JSONDecodeError, OSError):
         return {}
 
 
-def _save_cache(path: Path, cache: Dict[str, str]) -> None:
+def _save_cache(path: Path, cache: Dict[str, dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 def _search_movie(
-    api_key: str, title: str, *, delay_s: float = 0.12
+    api_key: str, title: str, *, release_year: int | None = None, delay_s: float = 0.12
 ) -> Optional[dict]:
     clean = _clean_title_for_search(title)
-    clean = re.sub(r"\s*[\(\[].*?[\)\]]\s*", " ", clean).strip()
-    if len(clean) < 2:
+    key = title_key(clean)
+    if len(key) < 4 and not release_year:
         return None
-    q_base = clean[:120]
-    variants = _search_query_variants(q_base)
-
     pool: dict[int, dict] = {}
-    steps: list[tuple[str, str]] = []
-    seen: set[tuple[str, str]] = set()
-
-    def add_step(q: str, lang: str) -> None:
-        if len(q) < 2:
-            return
-        k = (q.casefold(), lang)
-        if k not in seen:
-            seen.add(k)
-            steps.append((q, lang))
-
-    v0 = variants[0]
-    add_step(v0, "es-ES")
-    add_step(v0, "en-US")
-    if len(variants) > 1:
-        add_step(variants[1], "es-ES")
-        add_step(variants[1], "en-US")
-    add_step(v0, "ca-ES")
-
-    step_slice = steps[:6]
-    for i, (q, lang) in enumerate(step_slice):
-        r = requests.get(
-            TMDB_SEARCH,
-            params={
-                "api_key": api_key,
-                "query": q[:120],
-                "language": lang,
-                "region": "ES",
-                "include_adult": "false",
-            },
-            headers=DEFAULT_HEADERS,
-            timeout=20,
-        )
-        r.raise_for_status()
-        _merge_tmdb_results(pool, (r.json().get("results") or [])[:20])
-        if i < len(step_slice) - 1:
+    for language in ("es-ES", "en-US", "ca-ES"):
+        params = dict(api_key=api_key, query=clean, language=language, region="ES", include_adult="false")
+        if release_year:
+            params["primary_release_year"] = release_year
+        response = requests.get(TMDB_SEARCH, params=params, headers=DEFAULT_HEADERS, timeout=20)
+        response.raise_for_status()
+        data = response.json()
+        # If not all results were checked, we cannot assert exact uniqueness.
+        if (data.get("total_pages") or 0) > 1:
+            return None
+        for match in data.get("results") or ():
+            if not match.get("id"):
+                continue
+            if release_year and str(match.get("release_date") or "")[:4] != str(release_year):
+                continue
+            if key and key in {title_key(match.get(field) or "") for field in ("title", "original_title")}:
+                pool[match["id"]] = match
+        if len(pool) > 1:
+            return None
+        if delay_s:
             time.sleep(delay_s)
-        if not pool:
-            continue
-        merged = list(pool.values())
-        best = pick_best_tmdb_search_result(q_base, merged)
-        if best and score_tmdb_title_match(q_base, best) >= 0.68:
-            return best
+    return next(iter(pool.values())) if pool else None
 
-    if not pool:
-        return None
-    return pick_best_tmdb_search_result(q_base, list(pool.values()))
+
+def _find_movie(api_key: str, identity: str) -> Optional[dict]:
+    response = requests.get(
+        f"{TMDB_FIND}/{identity}",
+        params={"api_key": api_key, "external_source": "imdb_id"},
+        headers=DEFAULT_HEADERS, timeout=20,
+    )
+    response.raise_for_status()
+    results = [match for match in response.json().get("movie_results") or () if match.get("id")]
+    return results[0] if len(results) == 1 else None
 
 
 def _movie_detail(api_key: str, movie_id: int) -> dict:
@@ -340,9 +327,9 @@ def _rating_is_reliable(vote: float, vote_count: int, min_votes: int) -> bool:
     Evita ★ 0.0. TMDB_MIN_VOTES filtra estrenos con pocos votos en TMDb (no en IMDb):
     una película famosa puede tener ya nota en IMDb pero aún <N votos en TMDb.
     """
-    if vote <= 0.01:
+    if not 0 < vote <= 10:
         return False
-    if vote_count < min_votes:
+    if vote_count < max(1, min_votes):
         return False
     return True
 
@@ -366,52 +353,70 @@ def enrich_films_with_ratings(
 
     mv = min_votes if min_votes is not None else _int_env("TMDB_MIN_VOTES", 1)
 
-    cache = _load_cache(_cache_path(data_dir))
-    enriched = 0
-    for film in films:
-        if enriched >= max_films:
-            logger.warning("TMDb: límite de películas (%s)", max_films)
-            break
-        key = normalize_title(film.title)
-        if key in cache:
-            v = cache[key]
-            if isinstance(v, str) and v.startswith("id:"):
-                film.imdb_id = v[3:]
-            else:
-                film.rating = v if v else None
+    path = _cache_path(data_dir)
+    try:
+        # A local repeated run can reuse today's data without persisting stale
+        # votes forever. The scheduled job gets a clean workspace each day.
+        cache = _load_cache(path) if time.time() - path.stat().st_mtime < 18 * 3600 else {}
+    except OSError:
+        cache = {}
+    attempts = 0
+    dirty = False
+    for film in sorted(films, key=lambda movie: not bool(imdb_id(movie))):
+        expected = imdb_id(film)
+        if not expected and getattr(film, "_imdb_identity_ambiguous", False):
             continue
+        _, release_year = film_identity_hint(film)
+        key = f"id:{expected}" if expected else f"title:{title_key(_clean_title_for_search(film.title))}:{release_year or ''}"
+        stored = cache.get(key)
         try:
-            sm = _search_movie(api_key, film.title, delay_s=delay_s)
-            time.sleep(delay_s)
-            if not sm or not sm.get("id"):
-                cache[key] = ""
+            if stored is None:
+                if attempts >= max_films:
+                    continue
+                attempts += 1
+                match = _find_movie(api_key, expected) if expected else _search_movie(
+                    api_key, film.title, release_year=release_year, delay_s=delay_s,
+                )
+                if not match:
+                    cache[key] = {}
+                    dirty = True
+                    continue
+                movie_id = int(match["id"])
+                detail = _movie_detail(api_key, movie_id)
+                if delay_s:
+                    time.sleep(delay_s)
+                if detail.get("id") != movie_id:
+                    continue
+                external = (detail.get("external_ids") or {}).get("imdb_id")
+                if not isinstance(external, str) or not re.fullmatch(r"tt[0-9]{7,12}", external):
+                    external = None
+                if expected and external != expected:
+                    logger.warning("TMDb: identitat no confirmada per al títol %s", film.title[:60])
+                    cache[key] = {}
+                    dirty = True
+                    continue
+                if not expected and release_year and str(detail.get("release_date") or "")[:4] != str(release_year):
+                    continue
+                stored = {"id":movie_id, "imdb_id":external, "vote":detail.get("vote_average"), "votes":detail.get("vote_count")}
+                cache[key] = stored
+                dirty = True
+            if not stored:
                 continue
-            detail = _movie_detail(api_key, int(sm["id"]))
-            time.sleep(delay_s)
-            enriched += 1
-            va = detail.get("vote_average")
-            vc = detail.get("vote_count") or 0
-            imdb_id = (detail.get("external_ids") or {}).get("imdb_id")
-            tmdb_mid = int(sm["id"])
-            if imdb_id and re.fullmatch(r"tt[0-9]{7,12}", imdb_id):
-                film.imdb_id = imdb_id
-            else:
-                imdb_id = None
-            if va is None:
-                cache[key] = f"id:{imdb_id}" if imdb_id else ""
+            external = stored.get("imdb_id")
+            if expected and external != expected:
                 continue
-            va_f = float(va)
-            vc_i = int(vc)
-            if not _rating_is_reliable(va_f, vc_i, mv):
-                cache[key] = f"id:{imdb_id}" if imdb_id else ""
-                continue
-            line = _format_rating_line(va_f, vc_i, imdb_id, tmdb_mid)
-            cache[key] = line
-            film.rating = line
-        except Exception as e:
-            status = getattr(getattr(e, "response", None), "status_code", None)
-            logger.warning("TMDb: %s — %s (HTTP %s)", film.title[:60], type(e).__name__, status)
+            if external:
+                film.imdb_id = external
+            va, vc = float(stored.get("vote") or 0), int(stored.get("votes") or 0)
+            if _rating_is_reliable(va, vc, mv):
+                set_tmdb_score(film, va, external)
+                film.rating = _format_rating_line(va, vc, external, stored["id"])
+        except (ValueError, TypeError, KeyError, requests.RequestException) as exc:
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            logger.warning("TMDb: %s — %s (HTTP %s)", film.title[:60], type(exc).__name__, status)
             if status in {401, 403, 429}:
                 break
-
-    _save_cache(_cache_path(data_dir), cache)
+    if attempts >= max_films:
+        logger.info("TMDb: pressupost de consultes per execució (%s)", max_films)
+    if dirty:
+        _save_cache(path, cache)

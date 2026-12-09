@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {bookingLink,cinemaSessions,consolidate,dayKey,filmWeek,matchesTitle,moviesOn,providerLinks,rollingDays} from './app.mjs';
+import {bookingLink,cinemaSessions,consolidate,dayKey,filmWeek,matchesTitle,moviesOn,providerLinks,rollingDays,scoreFrom} from './app.mjs';
 test('rolling Barcelona dates start today even midweek and cross month and DST boundaries',()=>{
   const now=new Date('2026-03-27T23:30:00Z');
   assert.deepEqual(rollingDays(now).map(dayKey),[
@@ -21,7 +21,7 @@ test('sessions are dated locally, hide elapsed shows, and support priority cinem
   assert.deepEqual(moviesOn([film],'2026-06-08','Mooby Balmes',now)[0].sessions.map(x=>x.cinema),['Mooby Balmes']);
 });
 test('ratings sort numerically with unknowns last and unsafe links stay hidden',()=>{
-  const films=[null,7.9,8.2].map(n=>({title:String(n),score:n,sessions:[{at:'2026-06-09T08:30:00+02:00'}]}));
+  const films=[null,7.9,8.2].map(n=>({title:String(n),scores:{imdb:n},sessions:[{at:'2026-06-09T08:30:00+02:00'}]}));
   assert.deepEqual(moviesOn(films,'2026-06-09','',new Date('2026-06-09T06:00:00Z')).map(x=>x.score),[8.2,7.9,null]);
   for (const bad of [null,'javascript:alert(1)','data:text/html,test','http://name:password@foo.test','//foo.test'])
     assert.equal(bookingLink(bad),null);
@@ -44,12 +44,12 @@ test('provider links use recognized HTTPS domains and distinguish searches from 
   }),[]);
   assert.deepEqual(providerLinks(),[]);
 });
-test('one card across two cinemas; duplicate times are removed and averages use unique rated sources',()=>{
+test('one card across two cinemas; duplicate times are removed and the two rating sources are weighted 70/30',()=>{
   const verd={cinema:'Verdi',at:'2026-12-10T18:00:00+01:00'}, balmes={cinema:'Mooby Balmes',at:'2026-12-11T19:00:00+01:00'};
   const films=consolidate([
-    {title:'Ànimes',scores:{imdb:8.2,tmdb:9.9},sessions:[verd,verd]},
+    {title:'Ànimes',scores:{imdb:8.2,tmdb:7.2},sessions:[verd,verd]},
     {title:'Animes',scores:{imdb:8.2,letterboxd:7.6},sessions:[balmes]},
-    {title:'Bosc',scores:{filmin:8},sessions:[verd]},
+    {title:'Bosc',scores:{imdb:8},sessions:[verd]},
     {title:'Al mar',sessions:[balmes]},
   ]);
   const ranked=moviesOn(films,'','',new Date('2026-12-10T10:00:00+01:00'),'',new Set(['2026-12-10','2026-12-11']));
@@ -85,4 +85,11 @@ test('clicking the Sunday result can open every upcoming session across days and
   assert.deepEqual(cinemaSessions(filmWeek(movie,keys,now)).map(([venue,dates])=>[venue,...dates.keys()]),[
     ['Verdi','2026-12-10'],['Mooby Balmes','2026-12-13'],['Phenomena','2026-12-15']
   ]);
+});
+
+test('weighted score is 70% IMDb and 30% TMDb, or a single verified source',()=>{
+  assert.equal(scoreFrom({scores:{imdb:9,tmdb:5,filmin:10}}),7.8);
+  assert.equal(scoreFrom({scores:{tmdb:7.8}}),7.8);
+  assert.equal(scoreFrom({scores:{imdb:8.1}}),8.1);
+  assert.equal(scoreFrom({score:9,scores:{filmin:9}}),null);
 });

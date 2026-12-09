@@ -69,20 +69,16 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-          PROVIDER_RATINGS_CSV: ${{ secrets.PROVIDER_RATINGS_CSV }}
           DIGEST_GLOBAL_TOP: "6"
-          TMDB_MAX_FILMS: "32"
+          TMDB_MAX_FILMS: "120"
           SKIP_TELEGRAM: ${{ (github.event_name == 'workflow_dispatch' && !inputs.send) && '1' || '0' }}
         run: |
-          if [ -n "$PROVIDER_RATINGS_CSV" ]; then
-            umask 077
-            printf '%s\n' "$PROVIDER_RATINGS_CSV" > "$RUNNER_TEMP/cinema-provider-ratings.csv"
-            export CINEMA_PROVIDER_RATINGS_CSV="$RUNNER_TEMP/cinema-provider-ratings.csv"
-          fi
+          # This repository is public. Do not send live draft content or provider
+          # scores to Actions logs; the process writes the private guide separately.
           if [ "${{ github.event_name }}" = schedule ]; then
-            python src/main.py --scheduled
+            python src/main.py --scheduled >/dev/null
           else
-            python src/main.py
+            python src/main.py >/dev/null
           fi
       - name: Preparar els fitxers de la guia diària (sense publicar)
         if: always() && github.event_name != 'pull_request'
@@ -90,6 +86,21 @@ jobs:
           if [ -f data/run/guide.json ]; then
             python scripts/package_web.py --guide data/run/guide.json --output data/run/site
           fi
+      # Optional producer only. Leave disabled until a dedicated bucket is
+      # confirmed private, configured with no public URLs, and the Site has a
+      # separate read-only credential. Do not configure a Site bypass token.
+      - name: Actualitzar la guia al bucket privat (opcional)
+        if: >-
+          github.event_name == 'schedule' &&
+          github.ref_name == github.event.repository.default_branch &&
+          vars.CINEMA_GUIDE_PRIVATE_R2_ENABLED == 'true' &&
+          (success() || failure())
+        env:
+          CINEMA_GUIDE_R2_ACCOUNT: ${{ vars.CINEMA_GUIDE_R2_ACCOUNT }}
+          CINEMA_GUIDE_R2_BUCKET: ${{ vars.CINEMA_GUIDE_R2_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CINEMA_GUIDE_R2_WRITE_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CINEMA_GUIDE_R2_WRITE_SECRET }}
+        run: python scripts/publish_private_guide.py --guide data/run/guide.json
       - name: Desar només la previsualització del PR (sense fonts privades)
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4

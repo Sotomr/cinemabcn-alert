@@ -38,3 +38,5 @@ footer{padding-bottom:max(1.25rem,env(safe-area-inset-bottom));border-top:1px so
 
 .film-title{font:inherit;text-align:start;padding:.1rem 0;min-height:44px;background:transparent;color:var(--text);border:0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--muted);text-underline-offset:.18em;overflow-wrap:anywhere}.film-title:hover{color:var(--accent);text-decoration-color:var(--accent)}
 #film-detail{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:.7rem;width:min(100% - 1.25rem,38rem);max-height:calc(100dvh - 2rem);padding:0}#film-detail::backdrop{background:#000b}.detail-body{padding:1rem}.detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:.65rem}.detail-header h2{margin:.2rem 0;font:700 clamp(1.45rem,6vw,2.25rem)/1.15 Georgia,serif;overflow-wrap:anywhere}.detail-header button{flex:none}.detail-body h3{margin:1rem 0 .4rem}.detail-body p{color:var(--muted);font-size:.875rem}.detail-body strong{color:var(--accent)}body:has(#film-detail[open]){overflow:hidden}
+
+.tmdb-credit img{height:auto;vertical-align:middle;margin-right:.35rem}

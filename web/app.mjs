@@ -33,10 +33,13 @@ const namesFor = film => [film.title,film.original_title,...(Array.isArray(film.
 const sameYear = (a,b) => !a||!b||String(a)===String(b);
 const scoreValid = value => Number.isFinite(value)&&value>=0&&value<=10;
 const notesFor = film => Object.entries(film.scores??{}).filter(([name,value])=>sources[name]&&scoreValid(value));
-function scoreFrom(film) {
-  const preferred=notesFor(film).filter(([name])=>name!=='tmdb');
-  if (preferred.length) return preferred.reduce((sum,[,note])=>sum+note,0)/preferred.length;
-  return scoreValid(film.scores?.tmdb)?film.scores.tmdb:scoreValid(film.score)?film.score:null;
+const rankingNotes = film => ['imdb','tmdb'].flatMap(source =>
+  scoreValid(film.scores?.[source])?[[source,film.scores[source]]]:[]);
+export function scoreFrom(film) {
+  const values=rankingNotes(film);
+  if(values.length===2) return (7*values[0][1]+3*values[1][1])/10;
+  if(values.length===1) return values[0][1];
+  return null;
 }
 export function consolidate(films) {
   const groups=[], titles=new Map();
@@ -182,12 +185,10 @@ function boot() {
   function appendFilmInfo(parent,film) {
     const score=elem('p');
     if (typeof film.score==='number' && Number.isFinite(film.score)) {
-      const notes=notesFor(film);
-      const preferred=notes.filter(([name])=>name!=='tmdb');
-      const counted=preferred.length?preferred:notes;
-      score.append(elem('strong',(counted.length>1?'Mitjana ':'★ ')+formattedScore.format(film.score)+'/10'));
-      if (counted.length) score.append(' · '+counted.map(([name,value])=>sources[name]+(counted.length>1?' '+formattedScore.format(value):'')).join(' · '));
-      if (counted.length===1) score.append(counted[0][0]==='tmdb'?' (alternativa)':' (una font)');
+      const counted=rankingNotes(film);
+      score.append(elem('strong',(counted.length>1?'Mitjana ponderada ':'★ ')+formattedScore.format(film.score)+'/10'));
+      if (counted.length>1) score.append(' · '+counted.map(([name,value])=>sources[name]+' '+formattedScore.format(value)).join(' · '));
+      else if(counted.length) score.append(' · '+sources[counted[0][0]]+' (una font)');
     } else score.textContent='Encara sense nota verificada';
     parent.append(score);
     const links = providerLinks(film.links);

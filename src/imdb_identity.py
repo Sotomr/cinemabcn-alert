@@ -103,6 +103,7 @@ def match_imdb_ids(films: list[Film], basics: Path, akas: Path) -> dict[int,str]
         logger.warning("IMDb: no s'han pogut resoldre els títols del catàleg (%s)", exc)
         return {}
     result = {}
+    by_identity = {id(film): film for film in films}
     for film_id,(keys,year) in hints.items():
         matches = [
             {ident for ident,release in candidates[key].items() if year is None or release==year}
@@ -111,4 +112,6 @@ def match_imdb_ids(films: list[Film], basics: Path, akas: Path) -> dict[int,str]
         hits = [values for values in matches if values]
         if hits and len(unique := set.intersection(*hits))==1:
             result[film_id] = next(iter(unique))
+        elif hits:
+            by_identity[film_id]._imdb_identity_ambiguous = True
     return result
