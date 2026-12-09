@@ -5,3 +5,8 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .DS_Store
+
+.review-venv/
+data/run/
+data/title.ratings.tsv.gz
+data/provider_ratings.csv

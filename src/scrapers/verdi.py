@@ -2,186 +2,174 @@ from __future__ import annotations
 
 import logging
 import re
-import time
-from typing import Dict, List
-from urllib.parse import urljoin
+from datetime import datetime
+from urllib.parse import urljoin, urlsplit
 
 from models import Film, Show
 
 from .base import BaseScraper
 
 logger = logging.getLogger(__name__)
-
-CARTELERA_URLS = (
-    "https://barcelona.cines-verdi.com/cartellera",
-    "https://barcelona.cines-verdi.com/cartelera",
-)
 BASE = "https://barcelona.cines-verdi.com"
+CARTELERA_URLS = (f"{BASE}/cartellera", f"{BASE}/cartelera")
 
-_MONTH_MAP: Dict[str, int] = {
-    "gener": 1, "enero": 1, "january": 1,
-    "febrer": 2, "febrero": 2, "february": 2,
-    "març": 3, "marzo": 3, "march": 3,
-    "abril": 4, "april": 4,
-    "maig": 5, "mayo": 5, "may": 5,
-    "juny": 6, "junio": 6, "june": 6,
-    "juliol": 7, "julio": 7, "july": 7,
-    "agost": 8, "agosto": 8, "august": 8,
-    "setembre": 9, "septiembre": 9, "september": 9,
-    "octubre": 10, "october": 10,
-    "novembre": 11, "noviembre": 11, "november": 11,
-    "desembre": 12, "diciembre": 12, "december": 12,
+_MONTHS = (
+    "gener gen enero ene january jan", "febrer feb febrero february",
+    "març mar marzo march", "abril abr april apr", "maig mai mayo may",
+    "juny jun junio june", "juliol jul julio july", "agost ago agosto august aug",
+    "setembre set septiembre sep september", "octubre oct october",
+    "novembre nov noviembre november", "desembre des diciembre dic december dec",
+)
+_MONTH_MAP = {name: n for n, names in enumerate(_MONTHS, 1) for name in names.split()}
+_DATE_RE = re.compile(r"\b(\d{1,2})\s+DE\s+([\wç]+)\.?\s*(\d{4})\b", re.I)
+_TIME_RE = re.compile(r"\b(\d{1,2}):(\d{2})\b")
+_NAV = {
+    "cartellera", "cartelera", "properament", "proximamente", "noticies",
+    "contacte", "preus", "privacitat", "temes-legals", "newsletter",
 }
+
+
+def _own_url(href: str) -> str | None:
+    url = urlsplit(urljoin(BASE, href or ""))
+    if url.scheme != "https" or url.netloc != urlsplit(BASE).netloc:
+        return None
+    path = url.path.rstrip("/")
+    if not path or path.count("/") != 1 or path[1:].lower() in _NAV:
+        return None
+    return f"{BASE}{path}"
+
+
+def _blocked(soup) -> bool:
+    return any("/.well-known/sgcaptcha/" in (tag.get("content") or "")
+               for tag in soup.select("meta[http-equiv]"))
 
 
 class VerdiScraper(BaseScraper):
     cinema_name = "Verdi"
 
-    def fetch(self) -> List[Film]:
+    def fetch(self) -> list[Film]:
         from utils import fetch_soup
 
-        soup = None
+        stubs: list[tuple[str, str]] = []
         for url in CARTELERA_URLS:
             try:
-                soup = fetch_soup(url)
-                if soup.select(".info-cartelera-performances"):
-                    break
-            except Exception:
+                soup = fetch_soup(url, timeout=12, retries=1)
+            except Exception as exc:
+                logger.warning("Verdi: error llegint %s (%s)", url, type(exc).__name__)
                 continue
+            if _blocked(soup):
+                raise RuntimeError("Verdi: el web demana verificació d'accés")
+            stubs = _parse_cartelera(soup)
+            if stubs:
+                break
+        if not stubs:
+            raise RuntimeError("Verdi: cartellera sense fitxes de pel·lícules verificables")
 
-        if soup is None:
-            raise RuntimeError("No se pudo acceder a la cartelera de Verdi")
-
-        film_stubs = _parse_cartelera(soup)
-        if not film_stubs:
-            logger.warning("Verdi: 0 títulos en cartelera")
-            return []
-
-        films: List[Film] = []
-        for title, path in film_stubs:
-            detail_url = path if path.startswith("http") else urljoin(BASE, path)
+        films = []
+        blocked_details = False
+        for title, detail_url in stubs:
             try:
-                detail_soup = fetch_soup(detail_url, timeout=15, retries=1)
-                shows, lang_suffix = _parse_detail_shows(detail_soup)
-            except Exception as e:
-                logger.warning("Verdi detalle %s: %s", detail_url, e)
-                shows, lang_suffix = [], ""
-            display_title = f"{title} {lang_suffix}".strip() if lang_suffix else title
-            films.append(
-                Film(
-                    cinema="Verdi",
-                    title=display_title,
-                    url=detail_url,
-                    source_section="cartelera",
-                    shows=shows,
-                    labels=[],
-                )
-            )
-            time.sleep(0.08)
-
-        logger.info("Verdi: %s películas", len(films))
+                detail = fetch_soup(detail_url, timeout=10, retries=1)
+            except Exception as exc:
+                logger.warning("Verdi: error llegint %s (%s)", detail_url, type(exc).__name__)
+                continue
+            if _blocked(detail):
+                blocked_details = True
+                break
+            shows, _ = _parse_detail_shows(detail)
+            if not shows:
+                continue
+            films.append(Film(self.cinema_name, title, detail_url, "cartellera", shows))
+        if not films:
+            reason = "verificació d'accés a les fitxes" if blocked_details else "fitxes sense horaris verificables"
+            raise RuntimeError(f"Verdi: {reason}")
+        if blocked_details:
+            logger.warning("Verdi: cobertura parcial; el web ha demanat verificació d'accés")
+        logger.info("Verdi: %d fitxes amb sessions de %d trobades", len(films), len(stubs))
         return films
 
 
-def _parse_cartelera(soup) -> List[tuple[str, str]]:
-    """Extrae (título, path relativo) de la cartelera."""
-    out: List[tuple[str, str]] = []
-    seen: set[str] = set()
-    for div in soup.select(".info-cartelera-performances"):
-        h2 = div.select_one("h2")
-        if not h2:
+def _parse_cartelera(soup) -> list[tuple[str, str]]:
+    """Read legacy cards and public film cards identified by a title and detail link."""
+    out: dict[str, str] = {}
+    root = soup.select_one("main") or soup
+    for heading in root.select("h2, h3"):
+        title = heading.get_text(" ", strip=True)
+        if len(title) < 2:
             continue
-        title = h2.get_text(" ", strip=True)
-        if not title or len(title) < 2:
-            continue
-        link = div.select_one("a[href]")
-        if not link:
-            continue
-        href = (link.get("href") or "").strip()
-        if not href or href.startswith("#"):
-            continue
-        if href in seen:
-            continue
-        seen.add(href)
-        out.append((title, href))
-    return out
-
-
-def _parse_detail_shows(soup) -> tuple[List[Show], str]:
-    """
-    Pàgina de detall: section.performances-vert conté divs alternats amb
-    <time><strong>DD DE MES</strong><small>YYYY</small></time>
-    i un <a x-show="!isPast('YYYYMMDDHHMMSS')"> amb <time>HH:MM</time>.
-    Retorna les sessions i un sufijo de idioma (VOSE, etc.) si és comú.
-    """
-    shows: List[Show] = []
-    langs: set[str] = set()
-
-    section = soup.select_one("section.performances-vert")
-    if not section:
-        return _parse_detail_shows_xshow(soup)
-
-    current_date: str | None = None
-    for div in section.select("div"):
-        time_el = div.select_one("time")
-        if not time_el:
-            continue
-        strong = time_el.select_one("strong")
-        small = time_el.select_one("small")
-        if strong and small:
-            raw_date = strong.get_text(strip=True)
-            raw_year = small.get_text(strip=True)
-            parsed = _parse_catalan_date(raw_date, raw_year)
-            if parsed:
-                current_date = parsed
-            continue
-        a = div.select_one("a[x-show]")
-        if a is None:
-            a = div.select_one("a[href]")
-        if a and current_date:
-            tm_el = a.select_one("time")
-            if tm_el:
-                hm = tm_el.get_text(strip=True)
-                m = re.match(r"^(\d{1,2}):(\d{2})$", hm)
-                if m:
-                    hm_fmt = f"{int(m.group(1)):02d}:{m.group(2)}"
-                    shows.append(Show(datetime=f"{current_date} {hm_fmt}"))
-            lang_el = a.select_one("small")
-            if lang_el:
-                lt = lang_el.get_text(strip=True).upper()
-                if "V.O" in lt or "VOSE" in lt or "VOSC" in lt:
-                    langs.add("VOSE")
-
-    lang_suffix = "VOSE" if langs and len(langs) == 1 else ""
-    return shows, lang_suffix
-
-
-def _parse_detail_shows_xshow(soup) -> tuple[List[Show], str]:
-    """Fallback: busca tots els <a x-show="!isPast('...')">."""
-    shows: List[Show] = []
-    for a in soup.select("a[x-show]"):
-        xs = a.get("x-show") or ""
-        m = re.search(r"isPast\(['\"](\d{8})(\d{6})['\"]", xs)
-        if m:
-            date_s = m.group(1)
-            time_s = m.group(2)
-            hm = f"{time_s[:2]}:{time_s[2:4]}"
-            shows.append(Show(datetime=f"{date_s} {hm}"))
-    return shows, ""
+        containers = [heading, heading.parent]
+        if heading.parent and heading.parent.parent:
+            containers.append(heading.parent.parent)
+        for card in containers:
+            if card is None or card.name in {"html", "body", "main", "section"}:
+                continue
+            if card is not heading and len(card.select("h2, h3")) != 1:
+                continue
+            anchors = card.select("a[href]")
+            if card.name == "a":
+                anchors = [card, *anchors]
+            for a in anchors:
+                url = _own_url(a.get("href", ""))
+                if url:
+                    out.setdefault(url, title)
+                    break
+            else:
+                continue
+            break
+    return [(title, url) for url, title in out.items()]
 
 
 def _parse_catalan_date(raw_date: str, raw_year: str) -> str | None:
-    """'28 DE MARÇ' + '2026' -> '20260328'."""
-    m = re.match(r"(\d{1,2})\s+DE\s+(\w+)", raw_date, re.I)
-    if not m:
-        return None
-    day = int(m.group(1))
-    month_name = m.group(2).lower()
-    month = _MONTH_MAP.get(month_name)
-    if month is None:
+    m = _DATE_RE.search(f"{raw_date} {raw_year}".strip())
+    if not m or (month := _MONTH_MAP.get(m[2].lower())) is None:
         return None
     try:
-        year = int(raw_year.strip())
+        return datetime(int(m[3]), month, int(m[1])).strftime("%Y%m%d")
     except ValueError:
         return None
-    return f"{year:04d}{month:02d}{day:02d}"
+
+
+def _language(anchor) -> str | None:
+    raw = anchor.get_text(" ", strip=True).upper()
+    if "VOSC" in raw or "SUB. CATAL" in raw:
+        return "VOSC"
+    if "VOSE" in raw or "SUB. CASTELL" in raw:
+        return "VOSE"
+    if re.search(r"\bV\.?O\.?(?!\w)", raw):
+        return "VO"
+    return None
+
+
+def _parse_detail_shows(soup) -> tuple[list[Show], str]:
+    """The actual booking link is the session. Parse its date from marked time/date."""
+    section = soup.select_one("section.performances-vert") or soup.select_one("main") or soup
+    shows: dict[tuple[str, str | None], Show] = {}
+    current_date = None
+    for node in section.find_all(["time", "h3", "h4", "h5", "strong", "a"]):
+        if node.name != "a":
+            date_text = node.get_text(" ", strip=True)
+            small = node.find_next_sibling("small")
+            m = _DATE_RE.search(date_text)
+            if m:
+                current_date = _parse_catalan_date(date_text, "")
+            elif small and re.search(r"\b\d{4}\b", small.get_text()):
+                current_date = _parse_catalan_date(date_text, small.get_text(strip=True)) or current_date
+            continue
+        host = urlsplit(node.get("href", "")).hostname or ""
+        start = re.search(r"isPast\(['\"](\d{14})['\"]", node.get("x-show", ""))
+        if host != "verdibcn.admit-one.eu" and not start:
+            continue
+        try:
+            if start:
+                date_time = datetime.strptime(start[1], "%Y%m%d%H%M%S")
+            else:
+                clock = _TIME_RE.search(node.get_text(" ", strip=True))
+                if not current_date or not clock:
+                    continue
+                date_time = datetime.strptime(f"{current_date} {clock[1]}:{clock[2]}", "%Y%m%d %H:%M")
+        except ValueError:
+            continue
+        date_time_str = date_time.strftime("%Y%m%d %H:%M")
+        lang = _language(node)
+        shows.setdefault((date_time_str, lang), Show(date_time_str, language=lang))
+    return sorted(shows.values(), key=lambda show: show.datetime), ""

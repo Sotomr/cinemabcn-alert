@@ -1,160 +1,75 @@
-# Cinema Alert — Barcelona
+# Cinema BCN
 
-Aplicació en **Python 3.11+** que consulta la **cartellera** de diversos cinemes de Barcelona, enriqueix els títols amb **notes TMDb / enllaç IMDb** (opcional) i envia un **resum per Telegram** en **català**.
+Cartellera setmanal personal en català. La web mostra **dilluns a diumenge** i
+permet filtrar per dia i cinema. L’avís de Telegram destaca només les sessions
+**futures** i s’envia **els dilluns i dijous**. No cal instal·lar una app de
+l’App Store: la web es pot afegir a la pantalla d’inici quan està allotjada per
+HTTPS.
 
-La finestra temporal per defecte és **avui i demà** (zona `Europe/Madrid`). El digest principal (mode Telegram recomanat) es divideix en **dos missatges**:
+## Cinemes, verificació i notes
 
-1. **Top global** — les millors pel·lícules per nota (fins a `DIGEST_GLOBAL_TOP`, per defecte 10), agrupades per títol, amb la llista de cinemes on es projecten.
-2. **Horaris** — les mateixes pel·lícules amb **sessions detallades** per cinema i dia.
+- **Verdi** i **Mooby Balmes** són imprescindibles. Si no es poden verificar,
+  la web els marca explícitament i l’avís no presenta el rànquing com a complet.
+- Verdi i Balmes consulten la [interfície pública de CarteleraCines.es](https://www.carteleracines.es/mcp_server.php) amb els identificadors exactes de cada sala. La font pot publicar només una part de la setmana.
+- Completen la selecció **Phenomena**, **Filmoteca** i **Zumzeig**.
+- Cada sessió porta l’hora de Barcelona i, quan la font el dona, l’enllaç
+  oficial. No s’infereixen dates ni horaris que la font no publica.
+- La mitjana és sobre **10**, amb el mateix pes per font i només quan la
+  pel·lícula és la mateixa. **IMDb** es llegeix del seu dataset oficial per a ús
+  personal/no comercial. **Letterboxd** i **Filmin** només entren amb dades
+  obtingudes amb permís i importades (CSV). Si no hi ha cap d’aquestes notes,
+  **TMDb** s’etiqueta com a font alternativa. Sense nota, la sessió es manté.
+  Una fitxa enllaçada a IMDb no és una nota d’IMDb.
 
-Opcionalment s’afegeix un bloc de **novetats** (altes respecte a `data/latest_snapshot.json`).
+El CSV opcional `data/provider_ratings.csv` (o variable
+`CINEMA_PROVIDER_RATINGS_CSV` amb la ruta) té capçaleres
+`imdb_id,source,rating,scale`. Exemple de format, amb dades fictícies:
 
-## Cinemes
-
-| Cinema | Web (cartellera) |
-|--------|------------------|
-| **Filmoteca de Catalunya** | [filmoteca.cat — agenda setmanal](https://www.filmoteca.cat/web/ca/view-agenda-setmanal) |
-| **Phenomena** | [phenomena-experience.com](https://phenomena-experience.com/index?pag=cartelera) |
-| **Verdi** | [cines-verdi.com — Barcelona](https://barcelona.cines-verdi.com/cartellera) |
-| **Mooby Balmes** | [moobycinemas.com — Balmes](https://www.moobycinemas.com/balmes) |
-| **Maldà** | [cinemamalda.com — cartellera](https://www.cinemamalda.com/cartelera-dia-dia/) |
-| **Zumzeig** | [zumzeigcine.coop — calendari](https://www.zumzeigcine.coop/es/cine/calendari/) |
-| **Cinemes Girona** | [cinemesgirona.cat — cartellera](https://www.cinemesgirona.cat/cartelera) |
-| **Renoir Floridablanca** | [cinesrenoir.com — Renoir Floridablanca](https://www.cinesrenoir.com/cine/renoir-floridablanca/cartelera/) |
-| **Espai Texas** | [espaitexas.cat — cartellera](https://espaitexas.cat/cartellera-cinema/) |
-
-**Phenomena** i **Zumzeig** canvien sovint d’URL o d’estructura. Si un scraper retorna 0 títols, defineix la URL a `.env` (`PHENOMENA_BASE_URL`, `ZUMZEIG_CARTELERA_URL`) i revisa el mòdul corresponent a `src/scrapers/`.
-
-**Mooby Balmes** no necessita API: tota la cartellera ve en un objecte JSON dins del HTML (`window.shops`). Opcional: `MOOBY_BALMES_URL`.
-
-## Requisits
-
-- Python 3.11+
-- Bot de Telegram ([BotFather](https://t.me/BotFather)) i `chat_id` del destí (usuari o grup)
-- (Opcional) clau **TMDb** per notes i enllaç IMDb — [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api)
-
-## Configuració local
-
-```bash
-cp .env.example .env
-# Omple TELEGRAM_BOT_TOKEN i TELEGRAM_CHAT_ID (i opcionalment TMDB_API_KEY)
-pip install -r requirements.txt
+```csv
+imdb_id,source,rating,scale
+tt1234567,letterboxd,4.0,5
+tt1234567,filmin,8.2,10
 ```
 
-### Obtenir el `chat_id`
+No afegeixis les teves dades privades o datasets comercials al repositori.
+La publicació de notes en una web accessible per tercers requereix els permisos
+de les fonts; l’avís privat i una web pública no tenen la mateixa llicència.
 
-**Recomanat** (si `getUpdates` buit o `@userinfobot` no respon):
+## Provar-ho
 
-```bash
-export TELEGRAM_BOT_TOKEN="el_teu_token_de_botfather"
-pip install requests   # si cal
-python3 scripts/get_chat_id.py
+Amb Python 3.11+:
+
+```sh
+python -m pip install -r requirements.txt
+python -m pytest -q
+python src/main.py --from-snapshot data/latest_snapshot.json --at 2026-12-08T17:00:00+01:00
 ```
 
-Amb el script en marxa, escriu qualsevol missatge al bot a Telegram; a la terminal sortirà el número per a `TELEGRAM_CHAT_ID`.
+L’última ordre és una **reproducció històrica**, no accedeix a les webs ni envia
+res a Telegram. Per provar la consulta real sense notificacions:
 
-**Manual:** escriu al bot i obre `https://api.telegram.org/bot<TOKEN>/getUpdates` i busca `"chat":{"id": ...}`.
-
-## Execució
-
-```bash
-python src/main.py
-```
-
-```bash
-# Només generar missatge i snapshot, sense Telegram
+```sh
 SKIP_TELEGRAM=1 python src/main.py
 ```
 
-## Tests
+El directori `data/run/` conté `guide.json` (la setmana sencera quan les fonts
+n’han publicat les dades) i `telegram-preview.txt` (la selecció futura).
+Per configurar TMDb i Telegram pots partir de `.env.example`. L’execució
+programada obté el dataset IMDb en un fitxer temporal; si falla, segueix amb
+les fonts disponibles.
 
-```bash
-pytest
-```
+## Execució i desplegament
 
-## GitHub Actions
+GitHub Actions està configurat per generar les dades **cada dia a les 8:00
+(hora de Barcelona)**. Només s’intenta enviar a Telegram el dilluns i el
+dijous programats. Una execució manual és una previsualització si no es marca
+`send`. Un PR sempre fa una prova local sense secrets ni enviaments. Els
+secrets existents són `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` i
+`TMDB_API_KEY`; el CSV amb permís es pot proporcionar com a
+`PROVIDER_RATINGS_CSV`.
 
-El workflow `.github/workflows/cinema-alerts.yml` executa el script **cada dia** cap a les **10:00–11:00** (hora Barcelona segons estació; el `cron` és en **UTC**: `0 9 * * *`). Pots llançar-lo manualment: **Actions → Run workflow**.
-
-**Secrets** del repositori:
-
-- `TELEGRAM_BOT_TOKEN`
-- `TELEGRAM_CHAT_ID`
-- `TMDB_API_KEY` (opcional; sense clau, el digest funciona però sense notes TMDb)
-
-El workflow necessita permís d’escriptura al contingut del repo per fer push del snapshot quan canvia.
-
-## Primera execució
-
-`data/latest_snapshot.json` pot portar una data sentinella (`1970-01-01`). La primera passada amb èxit desa un snapshot real; el missatge inclou una nota que les **novetats** tindran sentit a partir de la següent execució.
-
-## Variables d’entorn (resum)
-
-Vegeu `.env.example` per la llista completa. Les més rellevants:
-
-| Variable | Per defecte | Descripció |
-|----------|---------------|------------|
-| `TIMEZONE` | `Europe/Madrid` | Defineix «avui» i «demà». |
-| `APPEND_NOVELTIES` | `1` | Afegeix novetats respecte al snapshot anterior **només** si `DIGEST_TELEGRAM_BY_CINEMA=0` (mode clàssic). Amb el format de 2 missatges (top + horaris) no s’envia el bloc «Novetats». |
-| `TMDB_API_KEY` | — | Notes + enllaç IMDb; caché a `data/tmdb_cache_v*.json`. |
-| `TMDB_MAX_FILMS` | `200` | Màxim de títols a enriqueir per execució (prioritat sessions avui/demà). |
-| `TMDB_MIN_VOTES` | `1` | Vots mínims a TMDb per mostrar nota. |
-| `DIGEST_GLOBAL_TOP` | `12` | Mida del top global (i del segon missatge d’horaris). |
-| `DIGEST_TELEGRAM_BY_CINEMA` | `1` | `1` = format 2 missatges (top + horaris). `0` = digest per seccions en un o més blocs (`build_digest_sections`). |
-| `DIGEST_ONLY_TODAY` | `0` | `1` = només avui (útil per proves); per defecte avui + demà. |
-| `DIGEST_TOP_PER_CINEMA` | `3` | Afecta el mode seccions (`DIGEST_TELEGRAM_BY_CINEMA=0`), no el top global. |
-| `DIGEST_EXTRA_UNRATED` | `0` | Pel·lícules sense nota addicionals al mode per cinema. |
-| `DIGEST_MAX_VERDI_PER_DAY` | `0` | `0` = sense límit; retalla llistats Verdi al mode per seccions. |
-| `PHENOMENA_BASE_URL` | — | URL alternativa Phenomena. |
-| `ZUMZEIG_CARTELERA_URL` | — | URL alternativa Zumzeig (calendari). |
-| `MOOBY_BALMES_URL` | — | URL cartellera Mooby Balmes. |
-| `SKIP_TELEGRAM` / `DRY_RUN` | — | Execució sense enviar a Telegram. |
-| `DEBUG_FOOTER` | `0` | Peu amb indicacions de depuració. |
-
-Els missatges es parteixen automàticament si superen el límit de Telegram (~4096 caràcters), sense tallar a mitja línia quan és possible.
-
-## Afegir un cinema
-
-1. Crea `src/scrapers/el_teu_cine.py` amb una classe que hereti de `BaseScraper` i implementi `fetch() -> list[Film]`.
-2. Registra el scraper a `src/main.py` dins `_run_scrapers()`.
-3. Afegeix tests (parseig o humo) si escau.
-
-Cada `Film` ha de tenir `cinema`, `title`, `url`, `source_section` i, si la web ho permet, `shows` amb `datetime` en format `YYYYMMDD HH:MM`.
-
-## Estructura del projecte
-
-```text
-src/
-  main.py
-  config.py
-  models.py
-  notifier.py
-  diff_engine.py
-  classifiers.py
-  storage.py
-  utils.py
-  digest.py
-  tmdb_ratings.py
-  scrapers/
-    base.py
-    filmoteca.py
-    phenomena.py
-    verdi.py
-    mooby_balmes.py
-    malda.py
-    zumzeig.py
-    girona.py
-    renoir.py
-    espai_texas.py
-data/
-  latest_snapshot.json
-  history/
-tests/
-.github/workflows/
-```
-
-## Notes
-
-- No s’inclouen secrets al codi: tot per variables d’entorn.
-- L’enviament usa `parse_mode=HTML` a Telegram.
-- Respecta `robots.txt` i no sobrecarreguis les webs amb massa peticions.
+La web de `web/` consumeix `guide.json` al mateix directori. Pots preparar-la amb
+`python scripts/package_web.py --guide data/run/guide.json --output data/run/site`.
+Allotja el directori resultant i sincronitza-hi `guide.json` a cada execució diària; fes-ho
+en un destí privat si hi inclous notes d’ús personal. El repositori **no**
+publica dades personals o amb llicència limitada a GitHub Pages automàticament.

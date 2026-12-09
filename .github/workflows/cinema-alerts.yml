@@ -1,53 +1,86 @@
 name: Cinema alerts
 
-# Cada día ~10:00–11:00 Europa/Madrid (GitHub usa UTC: 09:00 UTC ≈ 10:00 CET / 11:00 CEST).
-# Ajusta el cron si quieres otra hora (UTC): https://crontab.guru
 on:
   schedule:
-    - cron: "0 9 * * *"
+    - cron: "0 8 * * *"
+      timezone: "Europe/Madrid"
   workflow_dispatch:
+    inputs:
+      send:
+        description: "Enviar el resum per Telegram (desmarcat = previsualització)"
+        type: boolean
+        default: false
+  pull_request:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: cinema-alerts
+  group: cinema-alerts-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  run-alerts:
+  cinema:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Setup Python
-        uses: actions/setup-python@v6
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
-
-      - name: Install dependencies
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Tests de parseig, cartellera i notes
+        run: python -m pytest -q
+      - name: Tests de la guia mòbil
+        run: node --check web/sw.js && node --test web/app.test.mjs
+      - name: Previsualització del PR sense xarxa ni enviaments
+        if: github.event_name == 'pull_request'
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-
-      - name: Run app
+          python src/main.py --from-snapshot data/latest_snapshot.json --at 2026-12-08T17:00:00+01:00
+          python scripts/package_web.py --guide data/run/guide.json --output data/run/site
+      - name: Obtenir notes oficials IMDb per a l’avís privat
+        if: github.event_name != 'pull_request'
+        run: |
+          mkdir -p data
+          if curl --fail --silent --show-error --retry 1 --max-time 60 \
+            https://datasets.imdbws.com/title.ratings.tsv.gz -o data/title.ratings.tsv.gz.part; then
+            mv data/title.ratings.tsv.gz.part data/title.ratings.tsv.gz
+          else
+            rm -f data/title.ratings.tsv.gz.part
+            echo "::warning::IMDb no disponible; el resum continua amb les altres fonts."
+          fi
+      - name: Generar resum
+        if: github.event_name != 'pull_request'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-        run: python src/main.py
-
-      - name: Commit snapshot
+          PROVIDER_RATINGS_CSV: ${{ secrets.PROVIDER_RATINGS_CSV }}
+          DIGEST_GLOBAL_TOP: "6"
+          TMDB_MAX_FILMS: "32"
+          SKIP_TELEGRAM: ${{ (github.event_name == 'workflow_dispatch' && !inputs.send) && '1' || '0' }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/latest_snapshot.json
-          if git diff --cached --quiet; then
-            echo "No snapshot changes"
-          else
-            git commit -m "chore: update cinema snapshot"
-            # Integra commits nous al main (p. ex. push manual) abans de pujar el snapshot
-            git pull --rebase origin "${{ github.ref_name }}"
-            git push
+          if [ -n "$PROVIDER_RATINGS_CSV" ]; then
+            umask 077
+            printf '%s\n' "$PROVIDER_RATINGS_CSV" > "$RUNNER_TEMP/cinema-provider-ratings.csv"
+            export CINEMA_PROVIDER_RATINGS_CSV="$RUNNER_TEMP/cinema-provider-ratings.csv"
           fi
+          if [ "${{ github.event_name }}" = schedule ]; then
+            python src/main.py --scheduled
+          else
+            python src/main.py
+          fi
+      - name: Preparar els fitxers de la guia diària (sense publicar)
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          if [ -f data/run/guide.json ]; then
+            python scripts/package_web.py --guide data/run/guide.json --output data/run/site
+          fi
+      - name: Desar només la previsualització del PR (sense fonts privades)
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cinema-guide
+          path: data/run/
+          if-no-files-found: ignore
