@@ -3,35 +3,45 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f4efe5">
+  <meta name="theme-color" content="#121212">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Butaca BCN · Cartellera dels propers set dies</title>
   <meta name="description" content="Les millors pel·lícules i els horaris verificats dels cinemes de Barcelona, dia a dia.">
-  <link rel="manifest" href="./editorial-manifest.webmanifest">
+  <link rel="manifest" href="./cinema-manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./editorial-style.css">
-  <script type="module" src="./editorial-app.mjs"></script>
+  <link rel="stylesheet" href="./cinema-style.css">
+  <script type="module" src="./cinema-app.mjs"></script>
 </head>
 <body>
   <a class="skip" href="#guide">Ves a la cartellera</a>
-  <header class="mast wrap">
-    <strong class="brand"><span class="brand-mark" aria-hidden="true"></span> BUTACA<span class="brand-city"> BCN</span></strong>
-    <button id="install" type="button" class="quiet" hidden>Instal·la l’app</button>
-  </header>
-  <main class="wrap" id="guide">
-    <section class="cover intro" aria-labelledby="front-title">
-      <div class="cover-copy">
-        <p class="eyebrow">Barcelona · Programa de cinema</p>
-        <h1 id="front-title">Butaca<span>.</span></h1>
-        <p class="cover-line">El cinema, dia a dia.</p>
-        <p id="range" class="range">Horaris en hora de Barcelona</p>
+  <div class="cinema-cover" id="portada">
+    <img class="cinema-cover-image" src="./butaca-cover.webp" alt="" fetchpriority="high" aria-hidden="true">
+    <header class="mast">
+      <nav class="opening-nav" aria-label="Navegació principal">
+        <a href="#guide">Cartellera</a>
+        <a href="#coverage">Cinemes</a>
+      </nav>
+      <a class="brand" href="#portada" aria-label="Butaca BCN, portada">Butaca<span>BCN</span></a>
+      <div class="opening-tools">
+        <a href="#search">Cerca</a>
+        <button id="install" type="button" class="opening-install" hidden>Instal·la</button>
       </div>
-      <div class="cover-art" aria-hidden="true">
-        <span class="aperture"></span>
-        <span class="art-caption">BCN<span>7 DIES</span></span>
+    </header>
+    <section class="opening-title" aria-labelledby="front-title">
+      <div class="opening-meta">
+        <p id="feature-label">Barcelona · Cinema en pantalla gran</p>
+        <a id="open-programme" class="opening-link" href="#guide">VEURE CARTELLERA <span aria-hidden="true">→</span></a>
+        <button id="open-feature" class="opening-link" type="button" hidden>VEURE SESSIONS <span aria-hidden="true">→</span></button>
       </div>
+      <h1 id="front-title">En cartellera</h1>
     </section>
+  </div>
+  <main class="wrap" id="guide">
+    <div class="programme-heading">
+      <h2>Cinema a Barcelona</h2>
+      <p id="range" class="range">Horaris en hora de Barcelona</p>
+    </div>
     <p id="status" class="status" role="status">Carregant la cartellera…</p>
     <noscript>Activa JavaScript per consultar la cartellera.</noscript>
     <div id="filters" hidden>

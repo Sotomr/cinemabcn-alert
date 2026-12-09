@@ -111,3 +111,57 @@ body:has(#film-detail[open]) { overflow: hidden }
   .cover-art { padding: .8rem }
 }
 @media (min-width: 66rem) { #films { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
+
+/* Film-led edition: full-bleed cinema still, floating title, quiet catalogue. */
+:root{--paper:#fff;--sheet:#fff;--ink:#111;--muted:#505050;--line:#cfcfcf;--hot:#171717;--hot-ink:#111;--headline:"Helvetica Neue",Arial,sans-serif;font:100%/1.45 "Helvetica Neue",Arial,sans-serif}
+html{scroll-behavior:smooth;scroll-padding-top:1rem}
+body{background:#fff;color:#111}
+.cinema-cover{position:relative;isolation:isolate;margin:5px 5px 0;min-height:min(67rem,calc(100svh - 10px));display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;background:#171e1c;color:white}
+.cinema-cover-image{position:absolute;z-index:-3;inset:0;width:100%;height:100%;object-fit:cover;object-position:58% 50%}
+.cinema-cover::after{position:absolute;z-index:-2;content:"";inset:0;background:linear-gradient(180deg,#0009 0%,transparent 24%,transparent 44%,#000b 100%)}
+.mast{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:clamp(.45rem,2vw,2rem);padding:clamp(.5rem,1.3vw,1.25rem) clamp(.75rem,2vw,1.7rem);border:0;min-height:4rem}
+.mast a,.mast button{color:white;text-shadow:0 1px 5px #000b}
+.mast a{text-decoration:none}
+.mast a:hover{text-decoration:underline}
+.mast a:focus-visible,.mast button:focus-visible,.opening-link:focus-visible{outline-color:white}
+.opening-nav,.opening-tools{display:flex;align-items:center;gap:clamp(.65rem,2.25vw,1.9rem);min-width:0}
+.opening-tools{justify-content:flex-end}
+.opening-nav a,.opening-tools a,.opening-install{font-size:.77rem;line-height:1;text-transform:uppercase;white-space:nowrap;letter-spacing:.035em;font-weight:650}
+.opening-install{background:none;border:0;padding:0;cursor:pointer}
+.mast .brand{font-family:Georgia,serif;letter-spacing:-.108em;font-weight:bold;font-size:clamp(1.7rem,3vw,2.45rem);text-transform:none;display:inline-flex;gap:.24em;line-height:1}
+.mast .brand span{font:650 .40em/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.06em;align-self:start;margin-top:.34em}
+.opening-title{padding:0 clamp(.8rem,2.2vw,1.8rem) clamp(1.25rem,3vw,2.75rem);width:100%;max-width:100%;min-width:0}
+.opening-meta{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 0 .45rem}
+.opening-meta p{margin:0;color:#fff;text-transform:uppercase;font-size:clamp(.63rem,1.25vw,.87rem);font-weight:550;letter-spacing:.075em}
+.opening-link{display:inline-flex;align-items:center;gap:.55rem;justify-content:center;min-height:44px;padding:.35rem .7rem;border:1px solid #fff9;background:#10101040;color:#fff;cursor:pointer;font:550 clamp(.71rem,1.1vw,.88rem)/1 "Helvetica Neue",Arial,sans-serif;text-decoration:none;white-space:nowrap}
+.opening-link:hover{background:#fff;color:#121212}
+#front-title{margin:0;color:#fff;font:400 clamp(2.45rem,calc(var(--title-scale,13) * 1vw),22rem)/.87 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.083em;overflow-wrap:anywhere;max-width:100%;text-wrap:balance}
+.programme-heading{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin:clamp(2rem,4vw,4rem) 0 1rem}
+.programme-heading h2{margin:0;font:500 clamp(2rem,5vw,4.6rem)/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.075em}
+.programme-heading .range{flex:none}
+#guide.wrap,footer.wrap{width:min(100% - 2*clamp(1rem,3vw,3rem),88rem)}
+#films{gap:0 clamp(1.2rem,3vw,3rem);grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{border:0;border-top:1px solid #222;background:#fff;margin:0;padding:.85rem 0 1.15rem;min-width:0}
+.card h3,.results h2,.detail-header h2{letter-spacing:-.05em}
+.card h3{font-weight:520}
+.card .film-title{font-weight:520}
+.card .film-title,.card h3{font-size:clamp(1.55rem,2.6vw,2.65rem)}
+.day[aria-pressed=true]{background:#141414;color:#fff;border-color:#141414}
+.day{border-radius:0}
+.eyebrow,.results-kicker{color:#555;letter-spacing:.12em}
+.foot-brand,.foot-brand span{color:#111}
+@media(max-width:39rem){
+ .cinema-cover{min-height:clamp(30rem,80svh,51rem);margin:4px 4px 0}
+ .cinema-cover-image{object-position:59% 50%}
+ .mast{padding:.75rem .65rem;gap:.35rem}
+ .opening-nav{gap:.65rem}
+ .opening-nav a,.opening-tools a,.opening-install{font-size:.66rem}
+ .opening-nav a+a{display:none}
+ .opening-meta{gap:.4rem}
+ .opening-title{padding-bottom:1.55rem}
+ #front-title{font-size:clamp(2.35rem,calc(var(--title-scale,13) * 1vw),9rem);letter-spacing:-.078em}
+ .programme-heading{display:block}
+ .programme-heading .range{margin:.5rem 0}
+ #films{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

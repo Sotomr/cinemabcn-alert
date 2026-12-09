@@ -1,8 +1,8 @@
-const shell = 'butaca-shell-v9';
+const shell = 'butaca-shell-v10';
 const snapshot = 'butaca-guide-v1';
 const path = name => new URL(name, self.registration.scope).href;
 const guide = path('guide.json');
-const assets = ['', 'index.html','editorial-style.css','editorial-app.mjs','tmdb-logo.svg','editorial-manifest.webmanifest','icon-192.png','icon-512.png'].map(path);
+const assets = ['', 'index.html','cinema-style.css','cinema-app.mjs','tmdb-logo.svg','cinema-manifest.webmanifest','icon-192.png','icon-512.png','butaca-cover.webp'].map(path);
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(shell).then(cache => cache.addAll(assets)).then(() => self.skipWaiting()));
 });
@@ -34,7 +34,7 @@ self.addEventListener('fetch', event => {
   const {request}=event;
   if (request.method!=='GET') return;
   if (request.url===guide) event.respondWith(fetchGuide(request));
-  else if (request.mode==='navigate' && [path(''),path('index.html'),path('nova')].includes(
+  else if (request.mode==='navigate' && [path(''),path('index.html'),path('nova'),path('cine')].includes(
     request.url.split('?')[0])) {
     event.respondWith(fetch(request,{cache:'reload'}).catch(()=>caches.open(shell).then(cache=>cache.match(path('index.html')))));
   } else if (assets.includes(request.url)) {

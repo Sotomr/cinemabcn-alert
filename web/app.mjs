@@ -284,6 +284,22 @@ function boot() {
     const availableDays=new Set(days.map(dayKey).filter(key=>key>=since&&key<before));
     const filmLookup=new Map(uniqueFilms.map((film,id)=>[id,film]));
     const allFilms=uniqueFilms.map((film,id)=>({...film,lookup:id}));
+    const firstFeatureDate=availableDays.has(today)?today:'';
+    const spotlight=moviesOn(allFilms,firstFeatureDate,'',now,'',availableDays)[0] ??
+                    moviesOn(allFilms,'','',now,'',availableDays)[0];
+    if(spotlight) {
+      const title=el('front-title');
+      title.textContent=spotlight.title;
+      title.style.setProperty('--title-scale',String(Math.max(4.1,Math.min(31,230/(Array.from(spotlight.title).length+1)))));
+      const cinemaCount=new Set(spotlight.sessions.map(s=>s.cinema)).size;
+      el('feature-label').textContent='En cartellera · '+cinemaCount+' '+(cinemaCount===1?'cinema':'cinemes');
+      el('open-programme').hidden=true;
+      const feature=el('open-feature');
+      feature.hidden=false;
+      feature.addEventListener('click',()=>openFilm(filmLookup.get(spotlight.lookup),availableDays));
+    }
+    const cinemaLink=document.querySelector('.opening-nav a[href="#coverage"]');
+    cinemaLink?.addEventListener('click',()=>{el('coverage').open=true;});
     const show = () => {
       for (const child of el('days').children) child.setAttribute('aria-pressed',String(child.dataset.key===picked));
       el('selected').textContent=picked?upper(longDate.format(dateKey(picked))):'Pròxims set dies';
