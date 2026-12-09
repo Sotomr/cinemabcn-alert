@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {bookingLink,cinemaSessions,consolidate,dayKey,filmWeek,matchesTitle,moviesOn,providerLinks,rollingDays,scoreFrom} from './app.mjs';
+import {bookingLink,cinemaSessions,consolidate,dateChoices,dayKey,filmWeek,matchesTitle,moviesOn,providerLinks,rollingDays,scoreFrom} from './app.mjs';
 test('rolling Barcelona dates start today even midweek and cross month and DST boundaries',()=>{
   const now=new Date('2026-03-27T23:30:00Z');
   assert.deepEqual(rollingDays(now).map(dayKey),[
@@ -92,4 +92,13 @@ test('weighted score is 70% IMDb and 30% TMDb, or a single verified source',()=>
   assert.equal(scoreFrom({scores:{tmdb:7.8}}),7.8);
   assert.equal(scoreFrom({scores:{imdb:8.1}}),8.1);
   assert.equal(scoreFrom({score:9,scores:{filmin:9}}),null);
+});
+
+test('today appears first and the whole-week option is the last tab',()=>{
+  const choices=dateChoices(new Date('2026-12-09T23:15:00Z'));
+  assert.equal(choices.length,8);
+  assert.equal(choices[0].key,'2026-12-10');
+  assert.equal(choices[0].today,true);
+  assert.equal(choices[6].key,'2026-12-16');
+  assert.equal(choices[7].key,'');
 });

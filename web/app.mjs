@@ -23,6 +23,10 @@ export function rollingDays(now = new Date()) {
     return day;
   });
 }
+export function dateChoices(now=new Date()) {
+  const today=dayKey(now);
+  return [...rollingDays(now).map(day=>({key:dayKey(day),day,today:dayKey(day)===today})),{key:'',day:null,today:false}];
+}
 const titleNorm = value => String(value??'').toLowerCase().normalize('NFD')
   .replace(/\p{M}/gu,'').replace(/([a-z])['’](?=[a-z])/g,'$1 ')
   .replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -159,7 +163,7 @@ function boot() {
     return node;
   };
   const now = new Date(), today = dayKey(now), days = rollingDays(now);
-  let picked = '', pendingInstall;
+  let picked = today, pendingInstall;
   const status = (message,warning=false) => {
     el('status').textContent=message;
     el('status').dataset.warning=String(warning);
@@ -298,18 +302,12 @@ function boot() {
         el('films').append(card);
       }
     };
-    const week=elem('button','7 dies','day');
-    week.type='button';
-    week.dataset.key='';
-    week.setAttribute('aria-label','Tots els pròxims set dies');
-    week.addEventListener('click',()=>{picked='';show()});
-    el('days').append(week);
-    for (const day of days) {
-      const key=dayKey(day), chip=elem('button',null,'day');
+    for (const {key,day,today:isToday} of dateChoices(now)) {
+      const chip=elem('button',day?null:'7 dies',day?'day':'day week-chip');
       chip.type='button';
       chip.dataset.key=key;
-      chip.setAttribute('aria-label',longDate.format(day)+(key===today?', avui':''));
-      chip.append(elem('span',shortDay.format(day).replace(/\.$/,'')),elem('b',formatter({day:'numeric'}).format(day)));
+      chip.setAttribute('aria-label',day?longDate.format(day)+(isToday?', avui':''):'Tots els pròxims set dies');
+      if(day) chip.append(elem('span',isToday?'Avui':shortDay.format(day).replace(/\.$/,'')),elem('b',formatter({day:'numeric'}).format(day)));
       chip.addEventListener('click',() => {picked=key;show();});
       el('days').append(chip);
     }
