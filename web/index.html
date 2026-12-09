@@ -3,49 +3,59 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#131310">
+  <meta name="theme-color" content="#121212">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Butaca BCN · Cartellera dels propers set dies</title>
   <meta name="description" content="Les millors pel·lícules i els horaris verificats dels cinemes de Barcelona, dia a dia.">
-  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="manifest" href="./galeria-manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.mjs"></script>
+  <link rel="stylesheet" href="./butaca-edic76.css">
+  <script type="module" src="./butaca-edic76.mjs"></script>
 </head>
 <body>
   <a class="skip" href="#guide">Ves a la cartellera</a>
-  <header class="mast wrap">
-    <strong class="brand"><span aria-hidden="true">▰</span> BUTACA BCN</strong>
-    <button id="install" type="button" class="quiet" hidden>Instal·la l’app</button>
+  <header class="mast mast-editorial">
+    <a class="brand" href="./" aria-label="Butaca BCN, portada">Butaca<span>BCN</span></a>
+    <nav aria-label="Navegació principal">
+      <a href="#guide">Cartellera</a>
+      <a href="#coverage" id="go-cinemas">Cinemes</a>
+      <button id="install" type="button" class="opening-install" hidden>Instal·la</button>
+    </nav>
   </header>
   <main class="wrap" id="guide">
-    <section class="intro">
-      <p class="eyebrow">BARCELONA / CARTELLERA</p>
-      <h1>Set dies <em>de cine.</em></h1>
-      <p id="range" class="range">Horaris en hora de Barcelona</p>
-    </section>
+    <p id="range" class="range" hidden></p>
     <p id="status" class="status" role="status">Carregant la cartellera…</p>
     <noscript>Activa JavaScript per consultar la cartellera.</noscript>
     <div id="filters" hidden>
-      <div class="searchrow">
-        <label for="search">Busca una pel·lícula</label>
-        <input id="search" type="search" enterkeyhint="search" autocomplete="off" maxlength="100" placeholder="Títol o nom original">
-      </div>
-      <div id="days" class="days" role="group" aria-label="Dia de la cartellera"></div>
-      <div class="filterrow">
-        <label for="cinema">Cinema</label>
-        <select id="cinema"><option value="">Tots els cinemes</option></select>
-      </div>
+      <nav id="days" class="days" aria-label="Tria el dia de la cartellera"></nav>
     </div>
     <section class="results" aria-labelledby="selected">
-      <h2 id="selected"></h2>
-      <p id="matches" class="muted" role="status"></p>
+      <div class="results-heading">
+        <div>
+          <h1 id="selected"></h1>
+          <p id="matches" class="muted" role="status"></p>
+        </div>
+        <details id="filters-more" class="programme-filters">
+          <summary>Busca o filtra <span aria-hidden="true">+</span></summary>
+          <div class="finding">
+            <div class="searchrow">
+              <label for="search">Pel·lícula</label>
+              <input id="search" type="search" enterkeyhint="search" autocomplete="off" maxlength="100" placeholder="Títol o nom original">
+            </div>
+            <div class="filterrow">
+              <label for="cinema">Cinema</label>
+              <select id="cinema"><option value="">Tots els cinemes</option></select>
+            </div>
+          </div>
+        </details>
+      </div>
+      <p id="empty-note" class="empty-note" hidden></p>
       <div id="films"></div>
     </section>
     <details id="coverage" hidden>
       <summary>Cobertura i fonts</summary>
-      <p>El rànquing fa servir un 70% d’IMDb i un 30% de TMDb quan hi ha les dues notes verificades. Si n’hi ha només una, es mostra aquella nota amb la seva font.</p>
+      <p>El rànquing s’ordena per la nota d’IMDb. Les pel·lícules sense nota d’IMDb van al darrere, sense puntuació. No es fa cap mitjana.</p>
       <p>Information courtesy of <a href="https://www.imdb.com/">IMDb</a> (https://www.imdb.com). Used with permission.</p>
       <p class="tmdb-credit"><a href="https://www.themoviedb.org/"><img src="./tmdb-logo.svg" alt="TMDB" width="72"></a> This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       <ul id="venues"></ul>
@@ -61,6 +71,7 @@
     </div>
   </dialog>
   <footer class="wrap">
+    <p class="foot-brand">BUTACA BCN <span>·</span> CARTELLERA DE BARCELONA</p>
     <p>Consulta sempre la fitxa del cinema abans de sortir.</p>
     <details id="installation">
       <summary>Afegeix Butaca BCN al mòbil</summary>

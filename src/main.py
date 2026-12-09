@@ -100,7 +100,7 @@ def main() -> int:
     if not args.from_snapshot:
         enrich_films_with_ratings(
             target, settings.tmdb_api_key, data_dir=settings.data_dir,
-            max_films=settings.tmdb_max_films, min_votes=settings.tmdb_min_votes,
+            max_films=settings.tmdb_max_films, min_votes=settings.tmdb_min_votes, collect_scores=False,
         )
     if not args.from_snapshot or args.ratings_data:
         enrich_films_with_external_ratings(target, data_dir=ratings_data, resolve_ids=False)

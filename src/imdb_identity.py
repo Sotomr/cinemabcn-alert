@@ -17,6 +17,23 @@ _RELEASE = re.compile(r"\s*\(((?:18|19|20)[0-9]{2})\)\s*$")
 _FORMAT = re.compile(r"\s*(?:\((?:VOSE|VOSC|VOCAT|ATMOS|VO|VF|4K|35 MM)\)|\b(?:VOSE|VOSC|VOCAT|ATMOS))\s*$",re.I)
 _PROJECTION = re.compile(r"\s*\(\s*pro(?:y|j)ecci[oó].*$",re.I)
 _DIRECTOR_YEAR = re.compile(r"[,·]\s*((?:18|19|20)[0-9]{2})(?=\s*(?:$|[,·]|[.)]))")
+_PHENOMENA_PREFIX = re.compile(
+    r"^\s*(?:phantasma(?:\s+20[0-9]{2})?|homenaje a [^:]{1,70}|preestreno)\s*:\s*", re.I
+)
+_PHENOMENA_QA = re.compile(r"\s*\+\s*q\s*&\s*a\b.*$", re.I)
+_FILMOTECA_PROGRAM = re.compile(
+    r"\b(?:sessi[oó] de curtmetratges|programa (?:expandit|doble|de curts)|"
+    r"espectacle de transformisme|selecci[oó] de curtmetratges)\b", re.I
+)
+_FILMOTECA_SCREENING_PREFIX = re.compile(
+    r"^\s*(?:preestrena|sessi[oó] especial|projecci[oó] especial|"
+    r"projecci[oó] amb presentaci[oó])\s*:\s*", re.I
+)
+_FILMOTECA_ALTERNATE = re.compile(r"\s+/\s+")
+_FILMOTECA_GUEST_SUFFIX = re.compile(
+    r"\s*\((?:amb (?:presentaci[oó]|col[·.]loqui)|presentaci[oó] de la sessi[oó]|"
+    r"c[oò]pia restaurada|versi[oó] restaurada)(?:\s+[^()]*)?\)\s*$", re.I
+)
 _FAST_ALIASES = frozenset({"ES","XWW","\\N"})
 
 
@@ -29,6 +46,15 @@ def title_key(title: str) -> str:
 
 def film_identity_hint(film: Film) -> tuple[tuple[str, ...], int | None]:
     raw = _PROJECTION.sub("",film.title).strip()
+    if film.cinema == "Phenomena":
+        # These labels are programmed seasons, screenings or Q&As, not release titles.
+        raw = _PHENOMENA_QA.sub("", _PHENOMENA_PREFIX.sub("", raw)).strip()
+    if film.cinema == "Filmoteca":
+        if "|" in raw or _FILMOTECA_PROGRAM.search(raw):
+            film._imdb_identity_ambiguous = True
+            return (), None
+        raw = _FILMOTECA_SCREENING_PREFIX.sub("",raw).strip()
+        raw = _FILMOTECA_GUEST_SUFFIX.sub("",raw).strip()
     while (clean := _FORMAT.sub("",raw)) != raw:
         raw = clean.strip()
     year = getattr(film,"release_year",None)
@@ -39,17 +65,35 @@ def film_identity_hint(film: Film) -> tuple[tuple[str, ...], int | None]:
             return (), None
         year, raw = explicit, raw[:match.start()].strip()
         raw = _FORMAT.sub("",raw).strip()
-    alternatives = [raw]
-    # Filmoteca's own scraper deliberately appends a separately sourced original title.
     if film.cinema == "Filmoteca":
+        raw = _FILMOTECA_GUEST_SUFFIX.sub("",raw).strip()
+    alternatives = [raw]
+    # Filmoteca appends either the original title or its programme's
+    # production credits in parentheses. Credits and programme qualifiers
+    # are not alternative titles.
+    if film.cinema == "Filmoteca":
+        years = {int(m) for label in film.labels for m in _DIRECTOR_YEAR.findall(label)}
+        if year is not None:
+            years.add(year)
+        if len(years) > 1:
+            film._imdb_identity_ambiguous = True
+            return (), None
+        if years:
+            year = years.pop()
         if match := re.fullmatch(r"(.+?)\s+\(([^()]*)\)",raw):
-            alternatives = [match[1],match[2]]
-        if year is None:
-            years = {int(m) for label in film.labels for m in _DIRECTOR_YEAR.findall(label)}
-            if len(years) > 1:
-                return (), None
-            if years:
-                year = years.pop()
+            main, subtitle = match.groups()
+            credits = _DIRECTOR_YEAR.search(subtitle) and (
+                subtitle in film.labels or year is not None and _DIRECTOR_YEAR.search(subtitle)[1] == str(year)
+            )
+            alternatives = [main] if credits else [main, subtitle]
+        # Slash-separated alternates are a Filmoteca convention. Require a
+        # source year and preserve the full title as additional exact evidence.
+        if year is not None:
+            alternatives = [
+                candidate
+                for title in alternatives
+                for candidate in (title, *_FILMOTECA_ALTERNATE.split(title))
+            ]
     keys = tuple(dict.fromkeys(key for title in alternatives if (key := title_key(title)) and (year or len(key) >= 4)))
     return keys,year
 

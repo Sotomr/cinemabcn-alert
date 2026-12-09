@@ -53,7 +53,7 @@ def sort_films_for_tmdb_priority(films: list[Film], tz_name: str) -> list[Film]:
     )
 
 # Nueva versión de caché si cambian criterios de confianza (evita notas viejas ★ 0.0)
-_CACHE_FILENAME = "tmdb_cache_v10.json"
+_CACHE_FILENAME = "tmdb_cache_v11.json"
 
 
 def _int_env(name: str, default: int) -> int:
@@ -296,7 +296,7 @@ def _movie_detail(api_key: str, movie_id: int) -> dict:
         f"{TMDB_MOVIE}/{movie_id}",
         params={
             "api_key": api_key,
-            "append_to_response": "external_ids",
+            "append_to_response": "external_ids,credits",
             "language": "es-ES",
         },
         headers=DEFAULT_HEADERS,
@@ -322,6 +322,14 @@ def _format_rating_line(
     return " ".join(parts)
 
 
+_ARTWORK_PATH = re.compile(r"/[A-Za-z0-9_-]{1,128}\.jpg", re.ASCII)
+
+
+def valid_artwork_path(value: object) -> str | None:
+    """Accept an exact movie artwork filename; never arbitrary URLs or paths."""
+    return value if isinstance(value, str) and _ARTWORK_PATH.fullmatch(value) else None
+
+
 def _rating_is_reliable(vote: float, vote_count: int, min_votes: int) -> bool:
     """
     Evita ★ 0.0. TMDB_MIN_VOTES filtra estrenos con pocos votos en TMDb (no en IMDb):
@@ -342,13 +350,14 @@ def enrich_films_with_ratings(
     max_films: int = 50,
     delay_s: float = 0.12,
     min_votes: int | None = None,
+    collect_scores: bool = True,
 ) -> None:
     """
-    Nota media desde TMDb + enlace IMDb si existe (mismo endpoint con external_ids).
-    Requiere TMDB_API_KEY (gratis en themoviedb.org).
+    Fetch official artwork and media identity in the existing detail call.
+    Scoring can be disabled for the IMDb-only guide.
     """
     if not api_key:
-        logger.info("TMDB_API_KEY no definida: sin notas.")
+        logger.info("TMDB_API_KEY no definida: sense dades TMDb.")
         return
 
     mv = min_votes if min_votes is not None else _int_env("TMDB_MIN_VOTES", 1)
@@ -364,10 +373,15 @@ def enrich_films_with_ratings(
     dirty = False
     for film in sorted(films, key=lambda movie: not bool(imdb_id(movie))):
         expected = imdb_id(film)
-        if not expected and getattr(film, "_imdb_identity_ambiguous", False):
-            continue
         _, release_year = film_identity_hint(film)
-        key = f"id:{expected}" if expected else f"title:{title_key(_clean_title_for_search(film.title))}:{release_year or ''}"
+        directors = {title_key(n) for n in getattr(film, "_source_directors", ()) if title_key(n)}
+        local_year = getattr(film, "_source_release_year", None) if directors else None
+        if not expected and getattr(film, "_imdb_identity_ambiguous", False) and not directors:
+            continue
+        key = f"id:{expected}" if expected else (
+            f"title:{title_key(_clean_title_for_search(film.title))}:{release_year or local_year or ''}"
+            f":{','.join(sorted(directors))}"
+        )
         stored = cache.get(key)
         try:
             if stored is None:
@@ -375,8 +389,10 @@ def enrich_films_with_ratings(
                     continue
                 attempts += 1
                 match = _find_movie(api_key, expected) if expected else _search_movie(
-                    api_key, film.title, release_year=release_year, delay_s=delay_s,
+                    api_key, film.title, release_year=release_year or local_year, delay_s=delay_s,
                 )
+                if not match and local_year and not release_year and not expected:
+                    match = _search_movie(api_key, film.title, delay_s=delay_s)
                 if not match:
                     cache[key] = {}
                     dirty = True
@@ -397,7 +413,19 @@ def enrich_films_with_ratings(
                     continue
                 if not expected and release_year and str(detail.get("release_date") or "")[:4] != str(release_year):
                     continue
-                stored = {"id":movie_id, "imdb_id":external, "vote":detail.get("vote_average"), "votes":detail.get("vote_count")}
+                if not expected and directors:
+                    crew = (detail.get("credits") or {}).get("crew") or []
+                    found = {title_key(str(member.get("name") or "")) for member in crew
+                             if isinstance(member, dict) and member.get("job") == "Director"}
+                    if not directors & found:
+                        continue
+                verified_artwork = bool(expected or release_year or directors)
+                stored = {
+                    "id":movie_id, "imdb_id":external,
+                    "vote":detail.get("vote_average"), "votes":detail.get("vote_count"),
+                    "poster_path":valid_artwork_path(detail.get("poster_path")) if verified_artwork else None,
+                    "backdrop_path":valid_artwork_path(detail.get("backdrop_path")) if verified_artwork else None,
+                }
                 cache[key] = stored
                 dirty = True
             if not stored:
@@ -407,6 +435,10 @@ def enrich_films_with_ratings(
                 continue
             if external:
                 film.imdb_id = external
+            film.poster_path = valid_artwork_path(stored.get("poster_path"))
+            film.backdrop_path = valid_artwork_path(stored.get("backdrop_path"))
+            if not collect_scores:
+                continue
             va, vc = float(stored.get("vote") or 0), int(stored.get("votes") or 0)
             if _rating_is_reliable(va, vc, mv):
                 set_tmdb_score(film, va, external)

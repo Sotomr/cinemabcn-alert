@@ -10,15 +10,12 @@ from zoneinfo import ZoneInfo
 
 from models import Film
 from imdb_identity import film_identity_hint, title_key
-from ratings import SCORE_WEIGHTS, imdb_id, rating_summary
+from ratings import imdb_id, rating_summary
+from tmdb_ratings import valid_artwork_path
 from utils import film_title_dedupe_key
 
 DAYS = ("dl.", "dt.", "dc.", "dj.", "dv.", "ds.", "dg.")
-RATING_LABELS = {
-    frozenset({"imdb","tmdb"}): "IMDb 70% + TMDb 30%",
-    frozenset({"imdb"}): "Només IMDb",
-    frozenset({"tmdb"}): "Només TMDb",
-}
+
 
 
 def seven_days(now: datetime) -> tuple[datetime, datetime]:
@@ -44,8 +41,6 @@ def film_links(title: str, imdb_id: str | None) -> dict:
                  else "https://www.imdb.com/find/?" + urlencode({"q": term, "s": "tt"})},
         "filmaffinity": {"label": "FilmAffinity", "exact": False, "url":
                          "https://www.filmaffinity.com/es/search.php?" + urlencode({"stext": term, "stype": "title"})},
-        "filmin": {"label": "Filmin", "exact": False, "url":
-                   "https://www.filmin.es/busqueda/texto/" + quote(term, safe="")},
         "letterboxd": {"label": "Letterboxd", "exact": confirmed, "url":
                        f"https://letterboxd.com/imdb/{imdb_id}" if confirmed
                        else "https://letterboxd.com/search/films/" + quote(term, safe="") + "/"},
@@ -112,11 +107,10 @@ def build_guide(
         candidates.append((film, times, title, normalized, year, identifier))
     for film, times, title, normalized, year, identifier in candidates:
         summary = rating_summary(film)
-        score = summary.score if summary else None
-        scores = summary.scores if summary else {}
-        source = RATING_LABELS.get(frozenset(scores), "")
+        score = summary.scores.get("imdb") if summary else None
+        scores = {"imdb":score} if score is not None else {}
+        source = "Només IMDb" if scores else ""
         source_count = len(scores)
-        weights = dict(SCORE_WEIGHTS) if source_count == 2 else {}
         # A known conflict never absorbs an unidentified showing. Exact title
         # fallback is allowed only when the observed identities and years agree.
         ambiguous = len(identities[normalized]) > 1 or len(years[normalized]) > 1
@@ -127,9 +121,10 @@ def build_guide(
             film.cinema if (ambiguous and year is None) or len(normalized) < 4 else "",
         )
         item = groups.setdefault(key, dict(title=title, score=score, source=source,
-                                            source_count=source_count, scores=scores, weights=weights,
+                                            source_count=source_count, scores=scores, weights={},
                                             imdb_id=identifier, year=year, aliases=[],
-                                            links=film_links(title, identifier), sessions=[]))
+                                            links=film_links(title, identifier), sessions=[],
+                                            poster_path=None, backdrop_path=None))
         if item["title"] != title and title not in item["aliases"]:
             item["aliases"].append(title)
         if not item["year"] and year:
@@ -141,7 +136,10 @@ def build_guide(
                     if name != item["title"] and name not in item["aliases"]:
                         item["aliases"].append(name)
         if (source_count, score is not None) > (item["source_count"], item["score"] is not None):
-            item.update(score=score, source=source, source_count=source_count, scores=scores, weights=weights)
+            item.update(score=score, source=source, source_count=source_count, scores=scores)
+        for artwork in ("poster_path","backdrop_path"):
+            if item[artwork] is None:
+                item[artwork] = valid_artwork_path(getattr(film,artwork,None))
         for show, epoch in times:
             if epoch is None or not start <= epoch < end:
                 continue
@@ -178,7 +176,7 @@ def telegram_guide(guide: dict, top: int = 6, max_sessions_per_film: int = 12) -
         footer += "\n<b>Sense verificar:</b> " + ", ".join(
             html.escape(c) for c in guide["unavailable"]
         )
-    footer += "\n<i>Només hi surten sessions ja publicades per les fonts. Mitjana de 70% IMDb i 30% TMDb quan hi ha les dues notes. Amb una sola font, es mostra aquella nota.</i>"
+    footer += "\n<i>Només hi surten sessions ja publicades per les fonts. El rànquing fa servir només la nota d’IMDb.</i>"
     items = guide["films"]
     if not items:
         return [head + "\n\nNo he pogut confirmar sessions futures en aquest període.\n\n" + footer]
