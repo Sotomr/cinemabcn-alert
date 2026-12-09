@@ -5,7 +5,7 @@ from pathlib import Path
 from shutil import copyfile
 
 ASSETS = ("index.html", "style.css", "app.mjs", "sw.js", "manifest.webmanifest",
-          "icon-192.png", "icon-512.png")
+          "icon-192.png", "icon-512.png", "tmdb-logo.svg")
 
 
 def main():
@@ -20,6 +20,8 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     for name in ASSETS:
         copyfile(source / name, args.output / name)
+    for name in ("style.css", "app.mjs", "manifest.webmanifest"):
+        copyfile(source / name, args.output / f"editorial-{name}")
     copyfile(args.guide, args.output / "guide.json")
 
 
