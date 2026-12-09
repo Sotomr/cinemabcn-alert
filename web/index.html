@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#131310">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Butaca BCN · Cartellera dels propers set dies</title>
+  <meta name="description" content="Les millors pel·lícules i els horaris verificats dels cinemes de Barcelona, dia a dia.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#guide">Ves a la cartellera</a>
+  <header class="mast wrap">
+    <strong class="brand"><span aria-hidden="true">▰</span> BUTACA BCN</strong>
+    <button id="install" type="button" class="quiet" hidden>Instal·la l’app</button>
+  </header>
+  <main class="wrap" id="guide">
+    <section class="intro">
+      <p class="eyebrow">BARCELONA / CARTELLERA</p>
+      <h1>Set dies <em>de cine.</em></h1>
+      <p id="range" class="range">Horaris en hora de Barcelona</p>
+    </section>
+    <p id="status" class="status" role="status">Carregant la cartellera…</p>
+    <noscript>Activa JavaScript per consultar la cartellera.</noscript>
+    <div id="filters" hidden>
+      <div id="days" class="days" role="group" aria-label="Dia de la cartellera"></div>
+      <div class="filterrow">
+        <label for="cinema">Cinema</label>
+        <select id="cinema"><option value="">Tots els cinemes</option></select>
+      </div>
+    </div>
+    <section class="results" aria-labelledby="selected">
+      <h2 id="selected"></h2>
+      <p id="matches" class="muted" role="status"></p>
+      <div id="films"></div>
+    </section>
+    <details id="coverage" hidden>
+      <summary>Cobertura i fonts</summary>
+      <p>Les notes són la mitjana de les fonts disponibles (IMDb, Letterboxd i Filmin). Si només tenim una nota de TMDb, es mostra com a alternativa.</p>
+      <ul id="venues"></ul>
+    </details>
+  </main>
+  <footer class="wrap">
+    <p>Consulta sempre la fitxa del cinema abans de sortir.</p>
+    <details id="installation">
+      <summary>Afegeix Butaca BCN al mòbil</summary>
+      <p>A l’iPhone, obre la guia amb Safari, toca Comparteix i tria «Afegeix a la pantalla d’inici». A Android, busca «Instal·la l’app» o «Afegeix a la pantalla d’inici» al menú del navegador.</p>
+    </details>
+  </footer>
+</body>
+</html>

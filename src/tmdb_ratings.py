@@ -51,7 +51,7 @@ def sort_films_for_tmdb_priority(films: list[Film], tz_name: str) -> list[Film]:
     )
 
 # Nueva versión de caché si cambian criterios de confianza (evita notas viejas ★ 0.0)
-_CACHE_FILENAME = "tmdb_cache_v8.json"
+_CACHE_FILENAME = "tmdb_cache_v9.json"
 
 
 def _int_env(name: str, default: int) -> int:
@@ -155,7 +155,7 @@ def pick_best_tmdb_search_result(
 ) -> Optional[dict]:
     """
     Elige el mejor candidato de la lista de resultados de /search/movie.
-    Si la similitud es muy baja en todos, mantiene el comportamiento antiguo (más popular).
+    Si la similitud es baja o el nombre es ambiguo, no asigna una película.
     """
     if not results:
         return None
@@ -170,9 +170,11 @@ def pick_best_tmdb_search_result(
         return None
     scored.sort(key=lambda x: (-x[0], -x[1]))
     best_s, _, best_r = scored[0]
-    if best_s >= 0.38:
-        return best_r
-    return max((x[2] for x in scored), key=lambda x: float(x.get("popularity") or 0.0))
+    if best_s < 0.80:
+        return None
+    if len(scored) > 1 and best_s - scored[1][0] < 0.06:
+        return None
+    return best_r
 
 
 def _search_query_variants(clean: str) -> list[str]:
@@ -323,15 +325,13 @@ def _format_rating_line(
     imdb_id: Optional[str],
     tmdb_id: Optional[int] = None,
 ) -> str:
-    parts = [f"★ {vote:.1f}"]
+    parts = [f"★ {vote:.1f} TMDb"]
     if imdb_id:
-        parts.append(f'<a href="https://www.imdb.com/title/{imdb_id}/">IMDb</a>')
+        parts.append(f'<a href="https://www.imdb.com/title/{imdb_id}/">fitxa IMDb</a>')
     elif tmdb_id:
         parts.append(
-            f'<a href="https://www.themoviedb.org/movie/{tmdb_id}">TMDb</a>'
+            f'<a href="https://www.themoviedb.org/movie/{tmdb_id}">fitxa TMDb</a>'
         )
-    else:
-        parts.append("TMDb")
     return " ".join(parts)
 
 
@@ -375,7 +375,10 @@ def enrich_films_with_ratings(
         key = normalize_title(film.title)
         if key in cache:
             v = cache[key]
-            film.rating = v if v else None
+            if isinstance(v, str) and v.startswith("id:"):
+                film.imdb_id = v[3:]
+            else:
+                film.rating = v if v else None
             continue
         try:
             sm = _search_movie(api_key, film.title, delay_s=delay_s)
@@ -390,19 +393,25 @@ def enrich_films_with_ratings(
             vc = detail.get("vote_count") or 0
             imdb_id = (detail.get("external_ids") or {}).get("imdb_id")
             tmdb_mid = int(sm["id"])
+            if imdb_id and re.fullmatch(r"tt[0-9]{7,12}", imdb_id):
+                film.imdb_id = imdb_id
+            else:
+                imdb_id = None
             if va is None:
-                cache[key] = ""
+                cache[key] = f"id:{imdb_id}" if imdb_id else ""
                 continue
             va_f = float(va)
             vc_i = int(vc)
             if not _rating_is_reliable(va_f, vc_i, mv):
-                cache[key] = ""
+                cache[key] = f"id:{imdb_id}" if imdb_id else ""
                 continue
             line = _format_rating_line(va_f, vc_i, imdb_id, tmdb_mid)
             cache[key] = line
             film.rating = line
         except Exception as e:
-            logger.warning("TMDb: %s — %s", film.title[:60], e)
-            cache[key] = ""
+            status = getattr(getattr(e, "response", None), "status_code", None)
+            logger.warning("TMDb: %s — %s (HTTP %s)", film.title[:60], type(e).__name__, status)
+            if status in {401, 403, 429}:
+                break
 
     _save_cache(_cache_path(data_dir), cache)

@@ -72,3 +72,46 @@ window.shops = {"29":{"id":29,"slug":"/balmes","events":[
         shows=[s for s in shows if s],
     )
     assert f.shows[0].datetime == "20260328 18:00"
+
+
+def test_extract_shops_json_handles_spacing_and_braces_in_strings():
+    shops = _extract_shops_json(
+        '<script>window . shops=\n {"29": {"slug":"/balmes", "label":"sesión } especial"}};</script>'
+    )
+    assert shops and shops["29"]["label"] == "sesión } especial"
+
+
+def test_full_show_timestamp_is_validated():
+    assert _perf_to_show({"time": "20260230080000"}) is None
+    assert _perf_to_show({"time": "20260101249900"}) is None
+
+
+def test_structured_fallback_excludes_wrong_venue_and_date_only():
+    from scrapers.mooby_balmes import _parse_screening_json_ld
+    found = _parse_screening_json_ld("""
+      <script type="application/ld+json">
+      {"@graph": [
+        {"@type":"ScreeningEvent","name":"Club Kid","startDate":"2026-03-28T17:00:00Z",
+         "location":{"name":"MOOBY BALMES"},"url":"/club-kid"},
+        {"@type":"ScreeningEvent","name":"Another","startDate":"2026-03-28T18:00:00Z",
+         "location":{"name":"MOOBY ARIBAU"}},
+        {"@type":"ScreeningEvent","name":"Not a session","startDate":"2026-03-28",
+         "location":{"name":"MOOBY BALMES"}}
+      ]}
+      </script>
+    """, "https://www.moobycinemas.com/balmes")
+    assert len(found) == 1
+    assert found[0].url == "https://www.moobycinemas.com/club-kid"
+    assert found[0].shows[0].datetime == "20260328 18:00"
+
+
+def test_unavailable_source_raises_instead_of_silently_returning_empty(monkeypatch):
+    import pytest
+    from types import SimpleNamespace
+    from scrapers.mooby_balmes import MoobyBalmesScraper
+
+    monkeypatch.setattr("requests.get", lambda *args, **kwargs: SimpleNamespace(
+        text='<meta http-equiv="refresh" content="0;/.well-known/sgcaptcha/">'
+    ))
+    with pytest.raises(RuntimeError, match="verificació"):
+        MoobyBalmesScraper().fetch()
