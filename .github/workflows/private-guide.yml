@@ -1,6 +1,9 @@
 name: Actualitzar la web privada de Butaca BCN
 
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/private-guide.yml']
   schedule:
     - cron: '15 8 * * *'
       timezone: Europe/Madrid
@@ -32,7 +35,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: Sotomr/cinemabcn-alert
-          ref: 0f342d15dc0779338393cc3a24962389bf3478c2
+          ref: 7d7cb2c0b86342cb71f59e2da027d561bee8f398
           persist-credentials: false
 
       - uses: actions/setup-python@v6
@@ -78,7 +81,8 @@ jobs:
           rated = sum(isinstance(f.get("scores", {}).get("imdb"), (int, float)) for f in films)
           if not rated:
               raise SystemExit("Cap nota IMDb verificada; es conserva la guia anterior.")
-          print(f"Guia verificada: {len(films)} pel·lícules, {rated} amb nota IMDb.")
+          posters = sum(bool(f.get("poster_path")) for f in films)
+          print(f"Guia verificada: {len(films)} pel·lícules, {rated} amb nota IMDb, {posters} amb cartell.")
           PY
 
       - name: Desar l’última guia al repositori privat
