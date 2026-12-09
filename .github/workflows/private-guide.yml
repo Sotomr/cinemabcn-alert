@@ -1,0 +1,115 @@
+name: Actualitzar la web privada de Butaca BCN
+
+on:
+  schedule:
+    - cron: '15 8 * * *'
+      timezone: Europe/Madrid
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PRIVATE_GUIDE_REPO: Sotomr/butaca-bcn-guide
+
+concurrency:
+  group: butaca-private-guide
+  cancel-in-progress: false
+
+jobs:
+  guide:
+    if: github.repository == 'Sotomr/cinemabcn-alert' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.BUTACA_REFRESH_ENABLED == 'true')
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Comprovar que la destinació continua sent privada
+        env:
+          GH_TOKEN: ${{ secrets.BUTACA_GUIDE_WRITE_TOKEN }}
+        run: test "$(gh api "repos/$PRIVATE_GUIDE_REPO" --jq .private)" = true
+
+      - uses: actions/checkout@v5
+        with:
+          repository: Sotomr/cinemabcn-alert
+          ref: 47201a8f5eb3416d2fcfb4e3b7f4603e0e46f6cd
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Comprovar la configuració
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          if [ -z "$TMDB_API_KEY" ]; then
+            echo "::error::Falta el secret TMDB_API_KEY."
+            exit 1
+          fi
+
+      - name: Preparar les dades oficials d’IMDb
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/imdb"
+          download() {
+            local name="$1" dir="$RUNNER_TEMP/imdb"
+            curl --fail --silent --show-error --retry 1 --max-time 150 \
+              "https://datasets.imdbws.com/$name.tsv.gz" -o "$dir/$name.tsv.gz.part"
+            mv "$dir/$name.tsv.gz.part" "$dir/$name.tsv.gz"
+          }
+          download title.ratings & p1=$!
+          download title.basics & p2=$!
+          download title.akas & p3=$!
+          wait "$p1"; wait "$p2"; wait "$p3"
+
+      - name: Generar els pròxims set dies amb Python
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          TMDB_MAX_FILMS: '120'
+          SKIP_TELEGRAM: '1'
+        run: |
+          python -m pip install -q -r requirements.txt
+          if ! python src/main.py --ratings-data "$RUNNER_TEMP/imdb" --output "$RUNNER_TEMP/butaca" > "$RUNNER_TEMP/butaca-private.log" 2>&1; then
+            echo "::error::No s’ha pogut generar la guia, es conserva l’anterior."
+            exit 1
+          fi
+          python scripts/publish_private_guide.py --guide "$RUNNER_TEMP/butaca/guide.json" --validate-only
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          g = json.loads((Path(os.environ["RUNNER_TEMP"]) / "butaca" / "guide.json").read_text())
+          films = g["films"]
+          for name in ("Verdi", "Mooby Balmes"):
+              if not g["cinemas"].get(name) or name in g["unavailable"]:
+                  raise SystemExit(f"No s'ha pogut verificar {name}; es conserva la guia anterior.")
+          combined = sum({"imdb", "tmdb"} <= f.get("scores", {}).keys() for f in films)
+          if not combined:
+              raise SystemExit("Cap nota doble verificada; es conserva la guia anterior.")
+          print(f"Guia verificada: {len(films)} pel·lícules, {combined} amb les dues notes.")
+          PY
+
+      - name: Desar l’última guia al repositori privat
+        env:
+          GH_TOKEN: ${{ secrets.BUTACA_GUIDE_WRITE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$PRIVATE_GUIDE_REPO" --jq .private)" = true
+          tag=current-guide
+          new="guide-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
+          file="$RUNNER_TEMP/butaca/$new"
+          cp "$RUNNER_TEMP/butaca/guide.json" "$file"
+          if ! gh release view "$tag" --repo "$PRIVATE_GUIDE_REPO" >/dev/null 2>&1; then
+            gh release create "$tag" --repo "$PRIVATE_GUIDE_REPO" --target main --title "Cartellera actual" --notes "Guia personal. Només es conserva l’últim fitxer." --latest=false
+          fi
+          gh release upload "$tag" "$file" --repo "$PRIVATE_GUIDE_REPO"
+          gh release download "$tag" --repo "$PRIVATE_GUIDE_REPO" --pattern "$new" --output "$RUNNER_TEMP/verified-guide.json"
+          cmp "$file" "$RUNNER_TEMP/verified-guide.json"
+          while IFS= read -r old; do
+            if [[ "$old" =~ ^guide-[0-9]+-[0-9]+\.json$ && "$old" != "$new" ]]; then
+              gh release delete-asset "$tag" "$old" --repo "$PRIVATE_GUIDE_REPO" --yes
+            fi
+          done < <(gh release view "$tag" --repo "$PRIVATE_GUIDE_REPO" --json assets --jq '.assets[].name')
+          echo "Guia privada actualitzada i verificada."
