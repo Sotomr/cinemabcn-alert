@@ -1,4 +1,4 @@
-const shell = 'butaca-shell-v6';
+const shell = 'butaca-shell-v7';
 const snapshot = 'butaca-guide-v1';
 const path = name => new URL(name, self.registration.scope).href;
 const guide = path('guide.json');
@@ -14,7 +14,7 @@ self.addEventListener('activate', event => {
 async function fetchGuide(request) {
   const cache=await caches.open(snapshot);
   try {
-    const response=await fetch(request,{signal:AbortSignal.timeout(6000)});
+    const response=await fetch(request,{signal:AbortSignal.timeout(18000)});
     if (!response.ok) throw new Error('Sense cartellera');
     const data=await response.clone().json();
     if (!Array.isArray(data?.films)||!Number.isFinite(Date.parse(data.as_of))||!Number.isFinite(Date.parse(data.before))) {

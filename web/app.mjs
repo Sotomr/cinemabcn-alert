@@ -37,13 +37,21 @@ const namesFor = film => [film.title,film.original_title,...(Array.isArray(film.
 const sameYear = (a,b) => !a||!b||String(a)===String(b);
 const scoreValid = value => Number.isFinite(value)&&value>=0&&value<=10;
 const notesFor = film => Object.entries(film.scores??{}).filter(([name,value])=>sources[name]&&scoreValid(value));
-const rankingNotes = film => ['imdb','tmdb'].flatMap(source =>
-  scoreValid(film.scores?.[source])?[[source,film.scores[source]]]:[]);
+const rankingSource = film => scoreValid(film.scores?.imdb) ? 'imdb' : null;
 export function scoreFrom(film) {
-  const values=rankingNotes(film);
-  if(values.length===2) return (7*values[0][1]+3*values[1][1])/10;
-  if(values.length===1) return values[0][1];
-  return null;
+  const source = rankingSource(film);
+  return source ? film.scores[source] : null;
+}
+export function guideStatus({asOf, today, cached, source, missingCore=[]}) {
+  const stale = dayKey(asOf) !== today;
+  const detail = [];
+  if (cached) detail.push('Còpia desada al dispositiu.');
+  if (source==='backup') detail.push('El servidor mostra la còpia de reserva.');
+  else if (source==='github' && !cached) detail.push('Cartellera automàtica.');
+  if (stale) detail.push('No s’ha actualitzat avui.');
+  if (missingCore.length) detail.push('Sense horaris verificats: '+missingCore.join(', ')+'.');
+  detail.push('Última actualització: '+shortDate.format(asOf)+' a les '+time.format(asOf)+'.');
+  return {message:detail.join(' '), warning:cached||stale||source==='backup'||missingCore.length>0};
 }
 export function consolidate(films) {
   const groups=[], titles=new Map();
@@ -118,7 +126,8 @@ export function moviesOn(films, key, cinema, now = new Date(), query='', days=nu
     }).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)||String(a.cinema).localeCompare(String(b.cinema),'ca'));
     return {...film,score:scoreFrom(film),sessions};
   }).filter(film => film.sessions.length)
-    .sort((a,b) => (b.score??-1)-(a.score??-1) || a.title.localeCompare(b.title,'ca'));
+    .sort((a,b) => Number(rankingSource(b)==='imdb')-Number(rankingSource(a)==='imdb') ||
+      (b.score??-1)-(a.score??-1) || a.title.localeCompare(b.title,'ca'));
 }
 export function filmWeek(film, keys, now=new Date()) {
   return moviesOn([film],'','',now,'',keys)[0]?.sessions??[];
@@ -186,15 +195,17 @@ function boot() {
     pendingInstall=undefined;
     el('install').hidden=true;
   });
-  function appendFilmInfo(parent,film) {
-    const score=elem('p');
-    if (typeof film.score==='number' && Number.isFinite(film.score)) {
-      const counted=rankingNotes(film);
-      score.append(elem('strong',(counted.length>1?'Mitjana ponderada ':'★ ')+formattedScore.format(film.score)+'/10'));
-      if (counted.length>1) score.append(' · '+counted.map(([name,value])=>sources[name]+' '+formattedScore.format(value)).join(' · '));
-      else if(counted.length) score.append(' · '+sources[counted[0][0]]+' (una font)');
-    } else score.textContent='Encara sense nota verificada';
-    parent.append(score);
+  function appendFilmInfo(parent,film,includeNotes=true) {
+    if (includeNotes) {
+      const score=elem('p');
+      const counted=notesFor(film).filter(([source])=>source==='imdb');
+      if(counted.length) for (const [source,value] of counted) {
+        if(score.childNodes.length) score.append(' · ');
+        score.append(elem(source===rankingSource(film)?'strong':'span',sources[source]+' '+formattedScore.format(value)+'/10'));
+      }
+      else score.textContent='Encara sense nota d’IMDb verificada';
+      parent.append(score);
+    }
     const links = providerLinks(film.links);
     if (links.length) {
       const list = elem('ul',null,'source-links');
@@ -289,6 +300,8 @@ function boot() {
         : 'No hi ha sessions pendents confirmades per a aquesta selecció.';
       for (const film of matches) {
         const card=elem('article',null,'card');
+        const cap=elem('header',null,'card-top');
+        const body=elem('div',null,'card-body');
         const heading=elem('h3');
         const trigger=elem('button',film.title+(film.year?' ('+film.year+')':''),'film-title');
         trigger.type='button';
@@ -296,9 +309,17 @@ function boot() {
         trigger.title='Veure tots els horaris dels pròxims set dies';
         trigger.addEventListener('click',()=>openFilm(filmLookup.get(film.lookup),availableDays));
         heading.append(trigger);
-        card.append(heading);
-        appendFilmInfo(card,film);
-        appendSessions(card,film,film.sessions,!picked);
+        cap.append(heading);
+        const source=rankingSource(film);
+        if (source) {
+          const badge=elem('span',null,'rating-badge');
+          badge.setAttribute('aria-label',sources[source]+' '+formattedScore.format(film.score)+' sobre 10');
+          badge.append(elem('b',formattedScore.format(film.score)),elem('span',sources[source]));
+          cap.append(badge);
+        }
+        appendSessions(body,film,film.sessions,!picked);
+        appendFilmInfo(body,film,false);
+        card.append(cap,body);
         el('films').append(card);
       }
     };
@@ -319,7 +340,7 @@ function boot() {
   }
   async function load() {
     try {
-      const response=await fetch('./guide.json',{cache:'no-store'});
+      const response=await fetch('./guide.json',{cache:'no-store',signal:AbortSignal.timeout(19000)});
       if (!response.ok) throw new Error('Sense guia');
       const firstSnapshot = !navigator.serviceWorker?.controller && 'caches' in window ? response.clone() : null;
       const data=await response.json();
@@ -327,10 +348,11 @@ function boot() {
       if (firstSnapshot) caches.open('butaca-guide-v1').then(cache => cache.put(
         new URL('./guide.json',location.href).href,firstSnapshot
       )).catch(() => {});
-      const asOf = new Date(data.as_of), saved = response.headers.get('X-Butaca-Cached')==='1';
-      const old = dayKey(asOf)!==today;
-      status((saved?'Còpia desada. ':old?'Dades no actualitzades avui. ':'')+
-        'Darrera actualització: '+shortDate.format(asOf)+' a les '+time.format(asOf)+'.',saved||old);
+      const asOf = new Date(data.as_of), cached = response.headers.get('X-Butaca-Cached')==='1';
+      const source=response.headers.get('X-Butaca-Source');
+      const missingCore=mandatory.filter(name=>data.unavailable?.[name]||!(data.cinemas?.[name]>0));
+      const feedback=guideStatus({asOf,today,cached,source,missingCore});
+      status(feedback.message,feedback.warning);
     } catch {
       status('No podem carregar la cartellera ara mateix. Torna-ho a provar quan tinguis connexió.',true);
     }

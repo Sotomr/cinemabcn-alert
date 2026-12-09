@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {bookingLink,cinemaSessions,consolidate,dateChoices,dayKey,filmWeek,matchesTitle,moviesOn,providerLinks,rollingDays,scoreFrom} from './app.mjs';
+import {bookingLink,cinemaSessions,consolidate,dateChoices,dayKey,filmWeek,guideStatus,matchesTitle,moviesOn,providerLinks,rollingDays,scoreFrom} from './app.mjs';
 test('rolling Barcelona dates start today even midweek and cross month and DST boundaries',()=>{
   const now=new Date('2026-03-27T23:30:00Z');
   assert.deepEqual(rollingDays(now).map(dayKey),[
@@ -44,18 +44,19 @@ test('provider links use recognized HTTPS domains and distinguish searches from 
   }),[]);
   assert.deepEqual(providerLinks(),[]);
 });
-test('one card across two cinemas; duplicate times are removed and the two rating sources are weighted 70/30',()=>{
+test('one card across two cinemas; duplicate times are removed and IMDb determines the rank',()=>{
   const verd={cinema:'Verdi',at:'2026-12-10T18:00:00+01:00'}, balmes={cinema:'Mooby Balmes',at:'2026-12-11T19:00:00+01:00'};
   const films=consolidate([
     {title:'Ànimes',scores:{imdb:8.2,tmdb:7.2},sessions:[verd,verd]},
     {title:'Animes',scores:{imdb:8.2,letterboxd:7.6},sessions:[balmes]},
     {title:'Bosc',scores:{imdb:8},sessions:[verd]},
     {title:'Al mar',sessions:[balmes]},
+    {title:'Només TMDb',scores:{tmdb:9.9},sessions:[balmes]},
   ]);
   const ranked=moviesOn(films,'','',new Date('2026-12-10T10:00:00+01:00'),'',new Set(['2026-12-10','2026-12-11']));
-  assert.deepEqual(ranked.map(f=>f.title),['Bosc','Ànimes','Al mar']);
-  const movie=ranked[1];
-  assert.ok(Math.abs(movie.score-7.9)<1e-10);
+  assert.deepEqual(ranked.map(f=>f.title),['Ànimes','Bosc','Al mar','Només TMDb']);
+  const movie=ranked[0];
+  assert.equal(movie.score,8.2);
   assert.deepEqual(cinemaSessions(movie.sessions).map(([v,d])=>[v,...d.keys()]),[['Verdi','2026-12-10'],['Mooby Balmes','2026-12-11']]);
   assert.equal(movie.sessions.length,2);
 });
@@ -87,9 +88,9 @@ test('clicking the Sunday result can open every upcoming session across days and
   ]);
 });
 
-test('weighted score is 70% IMDb and 30% TMDb, or a single verified source',()=>{
-  assert.equal(scoreFrom({scores:{imdb:9,tmdb:5,filmin:10}}),7.8);
-  assert.equal(scoreFrom({scores:{tmdb:7.8}}),7.8);
+test('IMDb is the only displayed/ranked score, never TMDb',()=>{
+  assert.equal(scoreFrom({scores:{imdb:9,tmdb:5,filmin:10}}),9);
+  assert.equal(scoreFrom({scores:{tmdb:7.8}}),null);
   assert.equal(scoreFrom({scores:{imdb:8.1}}),8.1);
   assert.equal(scoreFrom({score:9,scores:{filmin:9}}),null);
 });
@@ -101,4 +102,14 @@ test('today appears first and the whole-week option is the last tab',()=>{
   assert.equal(choices[0].today,true);
   assert.equal(choices[6].key,'2026-12-16');
   assert.equal(choices[7].key,'');
+});
+
+test('fresh, stale, offline and backup feed status are distinguishable',()=>{
+  const asOf=new Date('2026-12-09T08:00:00+01:00');
+  const current=guideStatus({asOf,today:'2026-12-09',source:'github'});
+  assert.equal(current.warning,false);
+  assert.match(current.message,/Cartellera automàtica/);
+  const old=guideStatus({asOf,today:'2026-12-10',source:'backup',cached:true,missingCore:['Verdi']});
+  assert.equal(old.warning,true);
+  for(const copy of [/desada al dispositiu/,/còpia de reserva/,/actualitzat avui/,/Sense horaris verificats: Verdi/]) assert.match(old.message,copy);
 });

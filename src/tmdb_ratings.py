@@ -364,9 +364,9 @@ def enrich_films_with_ratings(
     dirty = False
     for film in sorted(films, key=lambda movie: not bool(imdb_id(movie))):
         expected = imdb_id(film)
+        _, release_year = film_identity_hint(film)
         if not expected and getattr(film, "_imdb_identity_ambiguous", False):
             continue
-        _, release_year = film_identity_hint(film)
         key = f"id:{expected}" if expected else f"title:{title_key(_clean_title_for_search(film.title))}:{release_year or ''}"
         stored = cache.get(key)
         try:

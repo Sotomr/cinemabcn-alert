@@ -206,3 +206,64 @@ def test_daily_generator_emits_ranked_weighted_and_single_source_cards(tmp_path,
     assert first["weights"]=={"imdb":0.7,"tmdb":0.3}
     assert first["source_count"]==2 and first["source"]=="IMDb 70% + TMDb 30%"
     assert second["score"]==5.0 and second["source"]=="Només IMDb"
+
+
+def test_phenomena_program_prefixes_preserve_movie_title_and_year():
+    from imdb_identity import film_identity_hint
+
+    def hint(title, cinema="Phenomena"):
+        return film_identity_hint(Film(title=title, cinema=cinema, url="", source_section="", shows=[]))
+
+    assert hint("Phantasma 2026: Scream 2") == (("scream 2",), None)
+    assert hint("Phantasma 2026: La noche de los muertos vivientes (1990)") == (("la noche de los muertos vivientes",), 1990)
+    assert hint("Homenaje a Michael Caine: El hombre que pudo reinar") == (("el hombre que pudo reinar",), None)
+    assert hint("Phantasma 2026: Viaje al más allá + Q&A con el cineasta") == (("viaje al mas alla",), None)
+    assert hint("Phantasma 2026: Mothman: La última profecía") == (("mothman la ultima profecia",), None)
+    assert hint("Phantasma 2026: Scream 2", "Verdi") == (("phantasma 2026 scream 2",), None)
+
+
+def test_filmoteca_single_film_wrappers_dont_treat_credits_as_title():
+    from imdb_identity import film_identity_hint
+    def hint(title, labels=()):
+        return film_identity_hint(Film("Filmoteca",title,"","official",labels=list(labels)))
+    assert hint("Preestrena: Airplane! (Jim Abrahams, Jerry Zucker, David Zucker, 1980)",
+                ("Jim Abrahams, Jerry Zucker, David Zucker, 1980",)) == (("airplane",),1980)
+    assert hint("Projecció especial: El viatge (amb col·loqui) (2026)") == (("el viatge",),2026)
+    assert hint("La paura / Angst (La por)", ("Roberto Rossellini, 1954",)) == (
+        ("la paura angst","la paura","angst","la por"),1954
+    )
+
+
+def test_filmoteca_compilations_and_conflicting_years_cannot_gain_movie_id(tmp_path):
+    from imdb_identity import film_identity_hint
+    _fixture(tmp_path)
+    films = [
+        Film("Filmoteca",title,"","official",labels=labels)
+        for title,labels in [
+            ("Tidal Wave (Programa expandit)",[]),
+            ("Tidal Wave | Mar de fons",[]),
+            ("Tidal Wave (2026)",["Director, 1984"]),
+        ]
+    ]
+    assert all(film_identity_hint(film) == ((),None) for film in films)
+    assert all(getattr(film, "_imdb_identity_ambiguous", False) for film in films)
+    enrich_films_with_external_ratings(films,data_dir=tmp_path)
+    assert all(rating_summary(film) is None for film in films)
+
+
+def test_filmoteca_same_year_namesakes_need_corroborating_exact_alias(tmp_path):
+    basics = tmp_path / "basics.tsv"
+    akas = tmp_path / "akas.tsv"
+    basics.write_text(
+        "tconst\ttitleType\tprimaryTitle\toriginalTitle\tisAdult\tstartYear\n"
+        "tt1234567\tmovie\tTidal Wave\tMar de fons\t0\t2026\n"
+        "tt1234568\tmovie\tTidal Wave\tThe Cat\t0\t2026\n"
+        "tt1234569\tmovie\tThe Large House\tLa casa gran\t0\t2026\n"
+    )
+    akas.write_text("titleId\ttitle\tregion\tlanguage\tisOriginalTitle\n")
+    from imdb_identity import match_imdb_ids
+    films = [
+        Film("Filmoteca",title,"","official",labels=["Director, 2026"])
+        for title in ["Tidal Wave", "Tidal Wave (Mar de fons)", "Tidal Wave (La casa gran)"]
+    ]
+    assert match_imdb_ids(films,basics,akas) == {id(films[1]):"tt1234567"}
