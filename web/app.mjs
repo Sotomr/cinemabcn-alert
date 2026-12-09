@@ -113,6 +113,9 @@ export function moviesOn(films, key, cinema, now = new Date(), query='', days=nu
   }).filter(film => film.sessions.length)
     .sort((a,b) => (b.score??-1)-(a.score??-1) || a.title.localeCompare(b.title,'ca'));
 }
+export function filmWeek(film, keys, now=new Date()) {
+  return moviesOn([film],'','',now,'',keys)[0]?.sessions??[];
+}
 export function cinemaSessions(sessions) {
   const map=new Map();
   for (const s of sessions) {
@@ -176,6 +179,74 @@ function boot() {
     pendingInstall=undefined;
     el('install').hidden=true;
   });
+  function appendFilmInfo(parent,film) {
+    const score=elem('p');
+    if (typeof film.score==='number' && Number.isFinite(film.score)) {
+      const notes=notesFor(film);
+      const preferred=notes.filter(([name])=>name!=='tmdb');
+      const counted=preferred.length?preferred:notes;
+      score.append(elem('strong',(counted.length>1?'Mitjana ':'★ ')+formattedScore.format(film.score)+'/10'));
+      if (counted.length) score.append(' · '+counted.map(([name,value])=>sources[name]+(counted.length>1?' '+formattedScore.format(value):'')).join(' · '));
+      if (counted.length===1) score.append(counted[0][0]==='tmdb'?' (alternativa)':' (una font)');
+    } else score.textContent='Encara sense nota verificada';
+    parent.append(score);
+    const links = providerLinks(film.links);
+    if (links.length) {
+      const list = elem('ul',null,'source-links');
+      list.setAttribute('aria-label','Fitxes i cerques de '+film.title);
+      for (const {name,href,exact} of links) {
+        const item=elem('li');
+        const link=elem('a',name+(exact?'':' · Cerca'));
+        link.href=href;
+        link.setAttribute('aria-label',(exact?'Fitxa de ':'Cerca de ')+film.title+' a '+name);
+        item.append(link);
+        list.append(item);
+      }
+      parent.append(list);
+    }
+  }
+  function appendSessions(parent,film,sessions,withDates) {
+    for(const [venue,daily] of cinemaSessions(sessions)) {
+      const venueSection=elem('section',null,'venue');
+      venueSection.append(elem('h4',venue));
+      for (const [day,sessions] of daily) {
+        if (withDates) venueSection.append(elem('p',upper(longDate.format(dateKey(day))),'session-day'));
+        const times=elem('ul',null,'times');
+        for (const session of sessions) {
+          const line=elem('li');
+          const when=elem('time',time.format(new Date(session.at)));
+          when.dateTime=session.at;
+          const href=bookingLink(session.url);
+          if(href) {
+            const link=elem('a');
+            link.href=href;
+            link.setAttribute('aria-label','Fitxa de '+film.title+' al '+venue+' a les '+when.textContent);
+            link.append(when);
+            line.append(link);
+          } else line.append(when);
+          const meta=[session.language,session.room].filter(Boolean).join(' · ');
+          if (meta) line.append(elem('span',meta,'meta'));
+          times.append(line);
+        }
+        venueSection.append(times);
+      }
+      parent.append(venueSection);
+    }
+  }
+  const detail=el('film-detail');
+  el('film-detail-close').addEventListener('click',()=>detail.close());
+  function openFilm(film,keys) {
+    el('film-detail-title').textContent=film.title+(film.year?' ('+film.year+')':'');
+    const contents=el('film-detail-content');
+    contents.replaceChildren();
+    appendFilmInfo(contents,film);
+    const all=filmWeek(film,keys);
+    contents.append(elem('h3','Horaris dels pròxims set dies'));
+    if(!all.length) contents.append(elem('p','No hi ha sessions futures publicades.'));
+    else appendSessions(contents,film,all,true);
+    detail.scrollTop=0;
+    detail.showModal();
+  }
   function render(data) {
     const {films,cinemas={},unavailable={}} = data??{};
     if (!Array.isArray(films) || !Number.isFinite(Date.parse(data.as_of)) || !Number.isFinite(Date.parse(data.before))) throw new Error('Dades no vàlides');
@@ -194,15 +265,17 @@ function boot() {
       const message = unavailable[name] ? 'Horaris no verificats: '+unavailable[name] : Number.isInteger(count)&&count>0 ? count+' sessions verificades en l’actualització' : 'Cap horari confirmat';
       el('venues').append(elem('li',name+' · '+message));
     }
+    const availableDays=new Set(days.map(dayKey).filter(key=>key>=since&&key<before));
+    const filmLookup=new Map(uniqueFilms.map((film,id)=>[id,film]));
+    const allFilms=uniqueFilms.map((film,id)=>({...film,lookup:id}));
     const show = () => {
       for (const child of el('days').children) child.setAttribute('aria-pressed',String(child.dataset.key===picked));
       el('selected').textContent=picked?upper(longDate.format(dateKey(picked))):'Pròxims set dies';
       el('films').replaceChildren();
-      const availableDays=new Set(days.map(dayKey).filter(key=>key>=since&&key<before));
       const covered = picked?availableDays.has(picked):availableDays.size>0;
       const cinema = el('cinema').value;
       const query=el('search').value.trim();
-      const matches = covered?moviesOn(uniqueFilms,picked,cinema,new Date(),query,availableDays):[];
+      const matches = covered?moviesOn(allFilms,picked,cinema,new Date(),query,availableDays):[];
       el('matches').textContent = matches.length
         ? matches.length+(matches.length===1?' pel·lícula amb sessions publicades':' pel·lícules amb sessions publicades')
         : !covered ? 'L’última actualització no cobreix aquest dia.'
@@ -211,57 +284,16 @@ function boot() {
         : 'No hi ha sessions pendents confirmades per a aquesta selecció.';
       for (const film of matches) {
         const card=elem('article',null,'card');
-        card.append(elem('h3',film.title+(film.year?' ('+film.year+')':'')));
-        const score=elem('p');
-        if (typeof film.score==='number' && Number.isFinite(film.score)) {
-          const notes=notesFor(film);
-          const preferred=notes.filter(([name])=>name!=='tmdb');
-          const counted=preferred.length?preferred:notes;
-          score.append(elem('strong',(counted.length>1?'Mitjana ':'★ ')+formattedScore.format(film.score)+'/10'));
-          if (counted.length) score.append(' · '+counted.map(([name,value])=>sources[name]+(counted.length>1?' '+formattedScore.format(value):'')).join(' · '));
-          if (counted.length===1) score.append(counted[0][0]==='tmdb'?' (alternativa)':' (una font)');
-        } else score.textContent='Encara sense nota verificada';
-        card.append(score);
-        const links = providerLinks(film.links);
-        if (links.length) {
-          const list = elem('ul',null,'source-links');
-          list.setAttribute('aria-label','Fitxes i cerques de '+film.title);
-          for (const {name,href,exact} of links) {
-            const item=elem('li');
-            const link=elem('a',name+(exact?'':' · Cerca'));
-            link.href=href;
-            link.setAttribute('aria-label',(exact?'Fitxa de ':'Cerca de ')+film.title+' a '+name);
-            item.append(link);
-            list.append(item);
-          }
-          card.append(list);
-        }
-        for(const [venue,daily] of cinemaSessions(film.sessions)) {
-          const venueSection=elem('section',null,'venue');
-          venueSection.append(elem('h4',venue));
-          for (const [day,sessions] of daily) {
-            if (!picked) venueSection.append(elem('p',upper(longDate.format(dateKey(day))),'session-day'));
-            const times=elem('ul',null,'times');
-            for (const session of sessions) {
-              const line=elem('li');
-              const when=elem('time',time.format(new Date(session.at)));
-              when.dateTime=session.at;
-              const href=bookingLink(session.url);
-              if(href) {
-                const link=elem('a');
-                link.href=href;
-                link.setAttribute('aria-label','Fitxa de '+film.title+' al '+venue+' a les '+when.textContent);
-                link.append(when);
-                line.append(link);
-              } else line.append(when);
-              const meta=[session.language,session.room].filter(Boolean).join(' · ');
-              if (meta) line.append(elem('span',meta,'meta'));
-              times.append(line);
-            }
-            venueSection.append(times);
-          }
-          card.append(venueSection);
-        }
+        const heading=elem('h3');
+        const trigger=elem('button',film.title+(film.year?' ('+film.year+')':''),'film-title');
+        trigger.type='button';
+        trigger.setAttribute('aria-haspopup','dialog');
+        trigger.title='Veure tots els horaris dels pròxims set dies';
+        trigger.addEventListener('click',()=>openFilm(filmLookup.get(film.lookup),availableDays));
+        heading.append(trigger);
+        card.append(heading);
+        appendFilmInfo(card,film);
+        appendSessions(card,film,film.sessions,!picked);
         el('films').append(card);
       }
     };

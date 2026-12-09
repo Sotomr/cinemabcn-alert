@@ -1,4 +1,4 @@
-const shell = 'butaca-shell-v3';
+const shell = 'butaca-shell-v4';
 const snapshot = 'butaca-guide-v1';
 const path = name => new URL(name, self.registration.scope).href;
 const guide = path('guide.json');

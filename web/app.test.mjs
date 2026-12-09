@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {bookingLink,cinemaSessions,consolidate,dayKey,matchesTitle,moviesOn,providerLinks,rollingDays} from './app.mjs';
+import {bookingLink,cinemaSessions,consolidate,dayKey,filmWeek,matchesTitle,moviesOn,providerLinks,rollingDays} from './app.mjs';
 test('rolling Barcelona dates start today even midweek and cross month and DST boundaries',()=>{
   const now=new Date('2026-03-27T23:30:00Z');
   assert.deepEqual(rollingDays(now).map(dayKey),[
@@ -70,4 +70,19 @@ test('search tolerates accents, order, partial words and adjacent transposition'
   const film={title:'La pel·lícula d’en Martí',aliases:['Le Père Noël']};
   for(const q of ['marti pel lic','marti','per noel','nole pere','MARTÍ']) assert.equal(matchesTitle(film,q),true,q);
   assert.equal(matchesTitle(film,'una altra pel·lícula'),false);
+});
+test('clicking the Sunday result can open every upcoming session across days and venues',()=>{
+  const keys=new Set(['2026-12-09','2026-12-10','2026-12-11','2026-12-12','2026-12-13','2026-12-14','2026-12-15']);
+  const now=new Date('2026-12-09T15:00:00+01:00');
+  const movie={title:'Dune: Part Two',sessions:[
+    {cinema:'Mooby Balmes',at:'2026-12-09T10:00:00+01:00'},
+    {cinema:'Verdi',at:'2026-12-10T18:00:00+01:00'},
+    {cinema:'Mooby Balmes',at:'2026-12-13T21:00:00+01:00'},
+    {cinema:'Phenomena',at:'2026-12-15T20:00:00+01:00'},
+    {cinema:'Verdi',at:'2026-12-16T18:00:00+01:00'},
+  ]};
+  assert.equal(moviesOn([movie],'2026-12-13','Mooby Balmes',now,'dune',keys)[0].sessions.length,1);
+  assert.deepEqual(cinemaSessions(filmWeek(movie,keys,now)).map(([venue,dates])=>[venue,...dates.keys()]),[
+    ['Verdi','2026-12-10'],['Mooby Balmes','2026-12-13'],['Phenomena','2026-12-15']
+  ]);
 });
