@@ -1,0 +1,114 @@
+"""Conservative title identity resolution using official personal IMDb datasets."""
+from __future__ import annotations
+
+import gzip
+import logging
+import re
+import unicodedata
+from collections import defaultdict
+from collections.abc import Iterator
+from pathlib import Path
+
+from models import Film
+
+logger = logging.getLogger(__name__)
+_ID = re.compile(r"tt[0-9]{7,12}\Z")
+_RELEASE = re.compile(r"\s*\(((?:18|19|20)[0-9]{2})\)\s*$")
+_FORMAT = re.compile(r"\s*(?:\((?:VOSE|VOSC|VOCAT|ATMOS|VO|VF|4K|35 MM)\)|\b(?:VOSE|VOSC|VOCAT|ATMOS))\s*$",re.I)
+_PROJECTION = re.compile(r"\s*\(\s*pro(?:y|j)ecci[oó].*$",re.I)
+_DIRECTOR_YEAR = re.compile(r"[,·]\s*((?:18|19|20)[0-9]{2})(?=\s*(?:$|[,·]|[.)]))")
+_FAST_ALIASES = frozenset({"ES","XWW","\\N"})
+
+
+def title_key(title: str) -> str:
+    """Compare exact words, ignoring typographic case, accents, and punctuation."""
+    folded = unicodedata.normalize("NFKD",title.casefold())
+    folded = "".join(c for c in folded if not unicodedata.combining(c))
+    return " ".join(re.sub(r"[^\w]+|_"," ",folded).split())
+
+
+def film_identity_hint(film: Film) -> tuple[tuple[str, ...], int | None]:
+    raw = _PROJECTION.sub("",film.title).strip()
+    while (clean := _FORMAT.sub("",raw)) != raw:
+        raw = clean.strip()
+    year = getattr(film,"release_year",None)
+    year = year if isinstance(year,int) and 1870 <= year <= 2099 else None
+    if match := _RELEASE.search(raw):
+        explicit = int(match.group(1))
+        if year is not None and explicit != year:
+            return (), None
+        year, raw = explicit, raw[:match.start()].strip()
+        raw = _FORMAT.sub("",raw).strip()
+    alternatives = [raw]
+    # Filmoteca's own scraper deliberately appends a separately sourced original title.
+    if film.cinema == "Filmoteca":
+        if match := re.fullmatch(r"(.+?)\s+\(([^()]*)\)",raw):
+            alternatives = [match[1],match[2]]
+        if year is None:
+            years = {int(m) for label in film.labels for m in _DIRECTOR_YEAR.findall(label)}
+            if len(years) > 1:
+                return (), None
+            if years:
+                year = years.pop()
+    keys = tuple(dict.fromkeys(key for title in alternatives if (key := title_key(title)) and (year or len(key) >= 4)))
+    return keys,year
+
+
+def _rows(path: Path, fields: tuple[str, ...]) -> Iterator[tuple[str, ...]]:
+    opener = gzip.open if path.suffix==".gz" else open
+    with opener(path,"rt",encoding="utf-8-sig",newline="") as stream:
+        header = stream.readline().rstrip("\r\n").split("\t")
+        indices = tuple(header.index(field) for field in fields)
+        max_index = max(indices)
+        for line in stream:
+            parts = line.rstrip("\r\n").split("\t")
+            if len(parts)>max_index:
+                yield tuple(parts[index] for index in indices)
+
+
+def match_imdb_ids(films: list[Film], basics: Path, akas: Path) -> dict[int,str]:
+    """Match only a unique movie/short across primary titles and eligible aliases.
+
+    Index all plausible identities, even unrated ones, before looking up scores.
+    Otherwise a rated namesake could silently absorb an unrated cinema release.
+    Dict keys are Python object identities, not title strings or list order.
+    """
+    hints = {id(film):film_identity_hint(film) for film in films}
+    requested = {key for keys,_ in hints.values() for key in keys}
+    if not requested or not basics.is_file() or not akas.is_file():
+        return {}
+    # Cheap length gate before Unicode normalization. NFKD can expand a few
+    # characters, so only gate implausibly short values or extremely long ones.
+    max_title = max(map(len,requested))*4+16
+    aliases: dict[str,set[str]] = defaultdict(set)
+    candidates: dict[str,dict[str,int|None]] = defaultdict(dict)
+    try:
+        for ident,title,region,language,is_original in _rows(akas,("titleId","title","region","language","isOriginalTitle")):
+            if region not in _FAST_ALIASES or (region=="\\N" and language not in {"ca","es"} and is_original!="1"):
+                continue
+            if len(title) <= max_title and (key := title_key(title)) in requested and _ID.fullmatch(ident):
+                aliases[ident].add(key)
+        for ident,kind,primary,original,adult,year in _rows(basics,("tconst","titleType","primaryTitle","originalTitle","isAdult","startYear")):
+            if kind not in {"movie","short","tvMovie"} or adult!="0" or not _ID.fullmatch(ident):
+                continue
+            keys = aliases.get(ident,set()).copy()
+            for title in {primary,original}:
+                if len(title) <= max_title and (key := title_key(title)) in requested:
+                    keys.add(key)
+            if keys:
+                release = int(year) if re.fullmatch(r"[0-9]{4}",year) else None
+                for key in keys:
+                    candidates[key][ident]=release
+    except (OSError, EOFError, ValueError, UnicodeError) as exc:
+        logger.warning("IMDb: no s'han pogut resoldre els títols del catàleg (%s)", exc)
+        return {}
+    result = {}
+    for film_id,(keys,year) in hints.items():
+        matches = [
+            {ident for ident,release in candidates[key].items() if year is None or release==year}
+            for key in keys
+        ]
+        hits = [values for values in matches if values]
+        if hits and len(unique := set.intersection(*hits))==1:
+            result[film_id] = next(iter(unique))
+    return result

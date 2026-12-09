@@ -10,13 +10,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from statistics import mean
 
+from imdb_identity import match_imdb_ids
 from models import Film
 
 logger = logging.getLogger(__name__)
 _ID = re.compile(r"tt[0-9]{7,12}\Z")
 _IMDB_LINK = re.compile(r'\bhref=["\']https://www\.imdb\.com/title/(tt[0-9]{7,12})/(?=["\'])')
-_NAMES = {"imdb": "IMDb", "letterboxd": "Letterboxd", "filmin": "Filmin"}
-_SCALES = {"imdb": {10.0}, "letterboxd": {5.0, 10.0}, "filmin": {5.0, 10.0}}
+_NAMES = {"imdb": "IMDb", "letterboxd": "Letterboxd", "filmin": "Filmin", "filmaffinity": "FilmAffinity"}
+_SCALES = {"imdb": {10.0}, "letterboxd": {5.0, 10.0}, "filmin": {5.0, 10.0}, "filmaffinity": {10.0}}
 
 
 @dataclass(frozen=True)
@@ -37,7 +38,7 @@ def rating_summary(film: Film) -> RatingSummary | None:
     score = _normalized(match[1], 10)
     if score is None:
         return None
-    if re.match(r"^★\s*[\d.]+\s+\([123]/3\)", raw):
+    if re.match(r"^★\s*[\d.]+\s+\([1-4]/[34]\)", raw):
         plain = re.sub(r"<[^>]*>", "", raw)
         scores = {
             source: val
@@ -50,10 +51,10 @@ def rating_summary(film: Film) -> RatingSummary | None:
     else:
         # Legacy strings often display an IMDb link next to a TMDb score.
         scores = {"tmdb": score}
-    return RatingSummary(score, scores, _imdb_id(film))
+    return RatingSummary(score, scores, imdb_id(film))
 
 
-def _imdb_id(film: Film) -> str | None:
+def imdb_id(film: Film) -> str | None:
     candidate = getattr(film, "imdb_id", None)
     if isinstance(candidate, str) and _ID.fullmatch(candidate):
         return candidate
@@ -140,6 +141,8 @@ def enrich_films_with_external_ratings(
     data_dir: Path,
     imdb_ratings_path: Path | None = None,
     provider_ratings_path: Path | None = None,
+    imdb_basics_path: Path | None = None,
+    imdb_akas_path: Path | None = None,
 ) -> dict[str, int]:
     """Apply a simple mean of available requested sources on a common 0–10 scale.
 
@@ -147,7 +150,16 @@ def enrich_films_with_external_ratings(
     The official IMDb data takes precedence over an IMDb import. Reporting
     counts cover distinct IDs, not repeated cinema entries for the same film.
     """
-    pairs = [(film, film_id) for film in films if (film_id := _imdb_id(film))]
+    films = list(films)
+    external_ids = match_imdb_ids(
+        [film for film in films if not imdb_id(film)],
+        imdb_basics_path or data_dir / "title.basics.tsv.gz",
+        imdb_akas_path or data_dir / "title.akas.tsv.gz",
+    )
+    for film in films:
+        if id(film) in external_ids:
+            film.imdb_id = external_ids[id(film)]
+    pairs = [(film, film_id) for film in films if (film_id := imdb_id(film))]
     ids = {film_id for _, film_id in pairs}
     imdb = _load_imdb(imdb_ratings_path or data_dir / "title.ratings.tsv.gz", ids)
     imported = _load_providers(provider_ratings_path or data_dir / "provider_ratings.csv", ids)
@@ -170,7 +182,7 @@ def enrich_films_with_external_ratings(
             breakdown.append(f'<a href="https://www.imdb.com/title/{film_id}/">fitxa IMDb</a>')
         combined = mean(scores.values())
         film._external_rating_summary = RatingSummary(combined, scores, film_id)
-        film.rating = f"★ {combined:.1f} ({len(scores)}/3) · " + " · ".join(breakdown)
+        film.rating = f"★ {combined:.1f} ({len(scores)}/{len(_NAMES)}) · " + " · ".join(breakdown)
     result = {source: len(found) for source, found in contributors.items()}
     logger.info("Cobertura de notes per font (títols únics): %s", result)
     return result

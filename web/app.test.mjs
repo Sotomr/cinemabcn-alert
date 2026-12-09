@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {bookingLink,dayKey,moviesOn,providerLinks,rollingDays} from './app.mjs';
+import {bookingLink,cinemaSessions,consolidate,dayKey,matchesTitle,moviesOn,providerLinks,rollingDays} from './app.mjs';
 test('rolling Barcelona dates start today even midweek and cross month and DST boundaries',()=>{
   const now=new Date('2026-03-27T23:30:00Z');
   assert.deepEqual(rollingDays(now).map(dayKey),[
@@ -43,4 +43,31 @@ test('provider links use recognized HTTPS domains and distinguish searches from 
     filmin:{url:'javascript:alert(1)'},letterboxd:{url:'https://letterboxd.com@foo.example/'}
   }),[]);
   assert.deepEqual(providerLinks(),[]);
+});
+test('one card across two cinemas; duplicate times are removed and averages use unique rated sources',()=>{
+  const verd={cinema:'Verdi',at:'2026-12-10T18:00:00+01:00'}, balmes={cinema:'Mooby Balmes',at:'2026-12-11T19:00:00+01:00'};
+  const films=consolidate([
+    {title:'Ànimes',scores:{imdb:8.2,tmdb:9.9},sessions:[verd,verd]},
+    {title:'Animes',scores:{imdb:8.2,letterboxd:7.6},sessions:[balmes]},
+    {title:'Bosc',scores:{filmin:8},sessions:[verd]},
+    {title:'Al mar',sessions:[balmes]},
+  ]);
+  const ranked=moviesOn(films,'','',new Date('2026-12-10T10:00:00+01:00'),'',new Set(['2026-12-10','2026-12-11']));
+  assert.deepEqual(ranked.map(f=>f.title),['Bosc','Ànimes','Al mar']);
+  const movie=ranked[1];
+  assert.ok(Math.abs(movie.score-7.9)<1e-10);
+  assert.deepEqual(cinemaSessions(movie.sessions).map(([v,d])=>[v,...d.keys()]),[['Verdi','2026-12-10'],['Mooby Balmes','2026-12-11']]);
+  assert.equal(movie.sessions.length,2);
+});
+test('localized aliases join by IMDb ID but known remakes are distinct',()=>{
+  const link=id=>({imdb:{url:'https://www.imdb.com/title/'+id+'/',exact:true}});
+  const grouped=consolidate([{title:'Al bosc',year:1997,links:link('tt0000001')},{title:'Into the Woods',year:1997,links:link('tt0000001')},{title:'Al bosc',year:2026,links:link('tt0000002')},{title:'Al bosc'}]);
+  assert.equal(grouped.length,3);
+  assert.equal(matchesTitle(grouped[0],'into woods'),true);
+  assert.equal(matchesTitle(grouped[1],'into woods'),false);
+});
+test('search tolerates accents, order, partial words and adjacent transposition',()=>{
+  const film={title:'La pel·lícula d’en Martí',aliases:['Le Père Noël']};
+  for(const q of ['marti pel lic','marti','per noel','nole pere','MARTÍ']) assert.equal(matchesTitle(film,q),true,q);
+  assert.equal(matchesTitle(film,'una altra pel·lícula'),false);
 });

@@ -9,11 +9,12 @@ from urllib.parse import quote, urlencode, urlsplit
 from zoneinfo import ZoneInfo
 
 from models import Film
-from ratings import rating_summary
+from imdb_identity import film_identity_hint, title_key
+from ratings import imdb_id, rating_summary
 from utils import film_title_dedupe_key
 
 DAYS = ("dl.", "dt.", "dc.", "dj.", "dv.", "ds.", "dg.")
-NAMES = {"imdb": "IMDb", "letterboxd": "Letterboxd", "filmin": "Filmin", "tmdb": "TMDb"}
+NAMES = {"imdb": "IMDb", "letterboxd": "Letterboxd", "filmin": "Filmin", "filmaffinity": "FilmAffinity", "tmdb": "TMDb"}
 
 
 def seven_days(now: datetime) -> tuple[datetime, datetime]:
@@ -86,25 +87,54 @@ def build_guide(
     complete_week: bool = False,
 ) -> dict:
     start, end = seven_days(now) if complete_week else window(now)
-    groups: dict[str, dict] = {}
+    groups: dict[tuple, dict] = {}
     counts = dict.fromkeys(configured, 0)
-    unique_sessions: set[tuple[str, str, str, str, str]] = set()
+    unique_sessions: set[tuple] = set()
+    candidates = []
+    identities: dict[str, set[str]] = defaultdict(set)
+    years: dict[str, set[int]] = defaultdict(set)
     for film in films:
         times = [(s, session_time(s.datetime, now)) for s in film.shows]
         if not any(t is not None and start <= t < end for _, t in times):
             continue
-        summary = rating_summary(film)
         title = display_title(film.title)
+        title_hints, year = film_identity_hint(film)
+        normalized = title_hints[0] if title_hints else title_key(film_title_dedupe_key(film.title))
+        identifier = imdb_id(film)
+        if identifier:
+            identities[normalized].add(identifier)
+        if year:
+            years[normalized].add(year)
+        candidates.append((film, times, title, normalized, year, identifier))
+    for film, times, title, normalized, year, identifier in candidates:
+        summary = rating_summary(film)
         score = summary.score if summary else None
         scores = summary.scores if summary else {}
         source = " + ".join(NAMES.get(k, k) for k in scores)
         source_count = len(set(scores) - {"tmdb"})
-        # Exact identity first. Without an identifier, never join titles across
-        # cinemas: remakes and identical translated titles are common.
-        key = summary.imdb_id if summary and summary.imdb_id else film.cinema + ":" + film_title_dedupe_key(film.title)
+        # A known conflict never absorbs an unidentified showing. Exact title
+        # fallback is allowed only when the observed identities and years agree.
+        ambiguous = len(identities[normalized]) > 1 or len(years[normalized]) > 1
+        if not identifier and not ambiguous and identities[normalized]:
+            identifier = next(iter(identities[normalized]))
+        key = ("id", identifier) if identifier else (
+            "title", normalized, year if ambiguous else None,
+            film.cinema if (ambiguous and year is None) or len(normalized) < 4 else "",
+        )
         item = groups.setdefault(key, dict(title=title, score=score, source=source,
                                             source_count=source_count, scores=scores,
-                                            links=film_links(title, summary.imdb_id if summary else None), sessions=[]))
+                                            imdb_id=identifier, year=year, aliases=[],
+                                            links=film_links(title, identifier), sessions=[]))
+        if item["title"] != title and title not in item["aliases"]:
+            item["aliases"].append(title)
+        if not item["year"] and year:
+            item["year"] = year
+        if film.cinema == "Filmoteca" and len(film_identity_hint(film)[0]) > 1:
+            movie_names = re.fullmatch(r"(.+?)\s+\(([^()]*)\)(?:\s*\([0-9]{4}\))?",title)
+            if movie_names:
+                for name in movie_names.groups():
+                    if name != item["title"] and name not in item["aliases"]:
+                        item["aliases"].append(name)
         if (source_count, score is not None) > (item["source_count"], item["score"] is not None):
             item.update(score=score, source=source, source_count=source_count, scores=scores)
         for show, epoch in times:
@@ -148,10 +178,8 @@ def telegram_guide(guide: dict, top: int = 6, max_sessions_per_film: int = 12) -
     if not items:
         return [head + "\n\nNo he pogut confirmar sessions futures en aquest període.\n\n" + footer]
     take = items[:max(1, top)]
-    # Keep one recommendation visible even if it has no existing score.
-    if len(take) > 1 and all(i["score"] is not None for i in take):
-        if (unrated := next((i for i in items if i["score"] is None), None)) is not None:
-            take[-1] = unrated
+    if any("imdb" in i["scores"] for i in take):
+        footer += '\n<i>Information courtesy of <a href="https://www.imdb.com">IMDb</a> (https://www.imdb.com). Used with permission.</i>'
     blocks = []
     for idx, item in enumerate(take, 1):
         title = html.escape(item["title"][:160])

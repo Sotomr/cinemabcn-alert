@@ -49,13 +49,20 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           mkdir -p data
-          if curl --fail --silent --show-error --retry 1 --max-time 60 \
-            https://datasets.imdbws.com/title.ratings.tsv.gz -o data/title.ratings.tsv.gz.part; then
-            mv data/title.ratings.tsv.gz.part data/title.ratings.tsv.gz
-          else
-            rm -f data/title.ratings.tsv.gz.part
-            echo "::warning::IMDb no disponible; el resum continua amb les altres fonts."
-          fi
+          fetch_imdb() {
+            local name="$1"
+            if curl --fail --silent --show-error --retry 1 --max-time 150 \
+              "https://datasets.imdbws.com/${name}.tsv.gz" -o "data/${name}.tsv.gz.part"; then
+              mv "data/${name}.tsv.gz.part" "data/${name}.tsv.gz"
+            else
+              rm -f "data/${name}.tsv.gz.part"
+              echo "::warning::${name} no disponible; el resum continua amb les altres fonts."
+            fi
+          }
+          fetch_imdb title.ratings &
+          fetch_imdb title.basics &
+          fetch_imdb title.akas &
+          wait
       - name: Generar resum
         if: github.event_name != 'pull_request'
         env:
