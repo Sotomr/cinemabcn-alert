@@ -296,7 +296,7 @@ def _movie_detail(api_key: str, movie_id: int) -> dict:
         f"{TMDB_MOVIE}/{movie_id}",
         params={
             "api_key": api_key,
-            "append_to_response": "external_ids",
+            "append_to_response": "external_ids,credits",
             "language": "es-ES",
         },
         headers=DEFAULT_HEADERS,
@@ -374,9 +374,14 @@ def enrich_films_with_ratings(
     for film in sorted(films, key=lambda movie: not bool(imdb_id(movie))):
         expected = imdb_id(film)
         _, release_year = film_identity_hint(film)
-        if not expected and getattr(film, "_imdb_identity_ambiguous", False):
+        directors = {title_key(n) for n in getattr(film, "_source_directors", ()) if title_key(n)}
+        local_year = getattr(film, "_source_release_year", None) if directors else None
+        if not expected and getattr(film, "_imdb_identity_ambiguous", False) and not directors:
             continue
-        key = f"id:{expected}" if expected else f"title:{title_key(_clean_title_for_search(film.title))}:{release_year or ''}"
+        key = f"id:{expected}" if expected else (
+            f"title:{title_key(_clean_title_for_search(film.title))}:{release_year or local_year or ''}"
+            f":{','.join(sorted(directors))}"
+        )
         stored = cache.get(key)
         try:
             if stored is None:
@@ -384,8 +389,10 @@ def enrich_films_with_ratings(
                     continue
                 attempts += 1
                 match = _find_movie(api_key, expected) if expected else _search_movie(
-                    api_key, film.title, release_year=release_year, delay_s=delay_s,
+                    api_key, film.title, release_year=release_year or local_year, delay_s=delay_s,
                 )
+                if not match and local_year and not release_year and not expected:
+                    match = _search_movie(api_key, film.title, delay_s=delay_s)
                 if not match:
                     cache[key] = {}
                     dirty = True
@@ -406,7 +413,13 @@ def enrich_films_with_ratings(
                     continue
                 if not expected and release_year and str(detail.get("release_date") or "")[:4] != str(release_year):
                     continue
-                verified_artwork = bool(expected or release_year)
+                if not expected and directors:
+                    crew = (detail.get("credits") or {}).get("crew") or []
+                    found = {title_key(str(member.get("name") or "")) for member in crew
+                             if isinstance(member, dict) and member.get("job") == "Director"}
+                    if not directors & found:
+                        continue
+                verified_artwork = bool(expected or release_year or directors)
                 stored = {
                     "id":movie_id, "imdb_id":external,
                     "vote":detail.get("vote_average"), "votes":detail.get("vote_count"),

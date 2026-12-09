@@ -114,7 +114,18 @@ class CarteleraCinesScraper(BaseScraper):
                 # A session-specific ticket URL is only unambiguous when there is one show.
                 url = next(iter(links)) if count == 1 and links else self.url
                 shows = sorted(unique.values(), key=lambda show: show.datetime)
-                films.append(Film(self.cinema_name, title, url, SOURCE, shows))
+                film = Film(self.cinema_name, title, url, SOURCE, shows)
+                # The local release date may not be the original production year.
+                # Preserve it only as a fallback search hint, never as IMDb authority.
+                try:
+                    local_year = date.fromisoformat(listing.get("fecha_estreno") or "").year
+                    if 1870 <= local_year <= 2099:
+                        film._source_release_year = local_year
+                except (TypeError, ValueError):
+                    pass
+                if directors := _text(listing.get("directores_texto")):
+                    film._source_directors = tuple(n.strip() for n in directors.split(",") if n.strip())
+                films.append(film)
         if not films:
             raise ValueError(f"{SOURCE}: no dated sessions for verified venue {self.cinema_name}")
         return films
