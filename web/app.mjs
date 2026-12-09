@@ -183,7 +183,7 @@ function boot() {
   document.addEventListener('visibilitychange',checkDate);
   setInterval(checkDate,60_000);
   el('range').textContent = shortDate.formatRange(days[0],days[6])+' · Hora de Barcelona';
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(() => {});
   window.addEventListener('beforeinstallprompt',event => {
     event.preventDefault();
     pendingInstall = event;
