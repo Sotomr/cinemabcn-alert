@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {bookingLink,cinemaSessions,consolidate,dateChoices,dayKey,filmWeek,guideStatus,matchesTitle,moviesOn,providerLinks,rollingDays,scoreFrom} from './app.mjs';
+import {artworkUrl,featuredFilms,bookingLink,cinemaSessions,consolidate,dateChoices,dayKey,filmWeek,guideStatus,matchesTitle,moviesOn,providerLinks,rollingDays,scoreFrom} from './app.mjs';
 test('rolling Barcelona dates start today even midweek and cross month and DST boundaries',()=>{
   const now=new Date('2026-03-27T23:30:00Z');
   assert.deepEqual(rollingDays(now).map(dayKey),[
@@ -36,7 +36,7 @@ test('provider links use recognized HTTPS domains and distinguish searches from 
     letterboxd:{url:'https://letterboxd.com/search/films/test/',exact:false},
   });
   assert.deepEqual(results.map(({name,exact})=>[name,exact]),[
-    ['IMDb',true],['FilmAffinity',false],['Filmin',false],['Letterboxd',false]
+    ['IMDb',true],['FilmAffinity',false],['Letterboxd',false]
   ]);
   assert.deepEqual(providerLinks({
     imdb:{url:'https://imdb.com.foo.example/'},filmaffinity:{url:'http://www.filmaffinity.com/'},
@@ -112,4 +112,25 @@ test('fresh, stale, offline and backup feed status are distinguishable',()=>{
   const old=guideStatus({asOf,today:'2026-12-10',source:'backup',cached:true,missingCore:['Verdi']});
   assert.equal(old.warning,true);
   for(const copy of [/desada al dispositiu/,/còpia de reserva/,/actualitzat avui/,/Sense horaris verificats: Verdi/]) assert.match(old.message,copy);
+});
+
+test('artwork URLs accept only a canonical path to fixed TMDb image sizes',()=>{
+  assert.equal(artworkUrl('/abcd_12.jpg'),'https://image.tmdb.org/t/p/w342/abcd_12.jpg');
+  assert.equal(artworkUrl('/abc.jpg','backdrop'),'https://image.tmdb.org/t/p/w1280/abc.jpg');
+  for(const path of ['//host/a.jpg','https://image.tmdb.org/x.jpg','/../a.jpg','/abc.jpg?x=y','/abc.svg','/a/b.jpg',null]) {
+    assert.equal(artworkUrl(path),null);
+  }
+  assert.equal(artworkUrl('/abc.jpg','other'),null);
+});
+test('featured films preserve IMDb ordering among current shows, fill with future titles and cap at four',()=>{
+  const now=new Date('2026-12-09T15:00:00+01:00');
+  const times=['2026-12-09T19:00:00+01:00','2026-12-10T19:00:00+01:00'];
+  const films=Array.from({length:6},(_,i)=>({title:'Film '+i,lookup:i,scores:{imdb:i},sessions:[{at:times[i<2?0:1]}]}));
+  const picks=featuredFilms(films,'2026-12-09',now,new Set(['2026-12-09','2026-12-10']));
+  assert.deepEqual(picks.map(x=>x.lookup),[1,0,5,4]);
+});
+test('grouped cinema listings retain validated artwork from a matching record',()=>{
+  const [film]=consolidate([{title:'Cinema'},{title:'Cinema',poster_path:'/poster.jpg',backdrop_path:'/backdrop.jpg'}]);
+  assert.equal(film.poster_path,'/poster.jpg');
+  assert.equal(film.backdrop_path,'/backdrop.jpg');
 });

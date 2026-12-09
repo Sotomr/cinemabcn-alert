@@ -6,10 +6,10 @@ const shortDate = formatter({day:'numeric',month:'short'});
 const shortDay = formatter({weekday:'short'});
 const time = formatter({hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const formattedScore = new Intl.NumberFormat('ca-ES', {maximumFractionDigits:1,minimumFractionDigits:1});
-const sources = {imdb:'IMDb',letterboxd:'Letterboxd',filmin:'Filmin',filmaffinity:'FilmAffinity',tmdb:'TMDb'};
+const sources = {imdb:'IMDb',letterboxd:'Letterboxd',filmaffinity:'FilmAffinity',tmdb:'TMDb'};
 const providers = {
   imdb:['IMDb','imdb.com'], filmaffinity:['FilmAffinity','filmaffinity.com'],
-  filmin:['Filmin','filmin.es'], letterboxd:['Letterboxd','letterboxd.com']
+  letterboxd:['Letterboxd','letterboxd.com']
 };
 const mandatory = ['Verdi','Mooby Balmes'];
 export const dayKey = date => dayFormat.format(date);
@@ -53,6 +53,21 @@ export function guideStatus({asOf, today, cached, source, missingCore=[]}) {
   detail.push('Última actualització: '+shortDate.format(asOf)+' a les '+time.format(asOf)+'.');
   return {message:detail.join(' '), warning:cached||stale||source==='backup'||missingCore.length>0};
 }
+export function artworkUrl(path, type='poster') {
+  if(typeof path!=='string'||!/^\/[A-Za-z0-9_-]{1,120}\.jpg$/.test(path) || !['poster','backdrop'].includes(type)) return null;
+  return 'https://image.tmdb.org/t/p/'+(type==='poster'?'w342':'w1280')+path;
+}
+export function featuredFilms(films,today,now,days) {
+  const rankedToday=days.has(today)?moviesOn(films,today,'',now,'',days):[];
+  const rankedWeek=moviesOn(films,'','',now,'',days);
+  const seen=new Set();
+  return [...rankedToday,...rankedWeek].filter(film=>{
+    const id=film.lookup??JSON.stringify([film.title,film.year]);
+    if(seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  }).slice(0,4);
+}
 export function consolidate(films) {
   const groups=[], titles=new Map();
   for (const film of films) {
@@ -81,6 +96,9 @@ export function consolidate(films) {
     group.year ||= film.year;
     for (const key of keys) group.keys.add(key);
     group.film.year ||= film.year;
+    for (const [field,type] of [['poster_path','poster'],['backdrop_path','backdrop']]) {
+      if(!artworkUrl(group.film[field],type)&&artworkUrl(film[field],type)) group.film[field]=film[field];
+    }
     group.film.aliases=[...new Set([...group.film.aliases,...namesFor(film)])];
     group.film.sessions.push(...(film.sessions??[]));
     for (const [source,score] of notesFor(film)) if (!scoreValid(group.film.scores[source])) group.film.scores[source]=score;
@@ -284,19 +302,64 @@ function boot() {
     const availableDays=new Set(days.map(dayKey).filter(key=>key>=since&&key<before));
     const filmLookup=new Map(uniqueFilms.map((film,id)=>[id,film]));
     const allFilms=uniqueFilms.map((film,id)=>({...film,lookup:id}));
-    const firstFeatureDate=availableDays.has(today)?today:'';
-    const spotlight=moviesOn(allFilms,firstFeatureDate,'',now,'',availableDays)[0] ??
-                    moviesOn(allFilms,'','',now,'',availableDays)[0];
-    if(spotlight) {
+    const spotlight=featuredFilms(allFilms,today,now,availableDays);
+    const coverDefault=el('cover-default'), coverFeature=el('cover-feature'), strip=el('featured-strip');
+    let activeFeature=0, coverRequest=0;
+    function selectFeature(index) {
+      activeFeature=index;
+      const film=spotlight[index], source=artworkUrl(film.backdrop_path,'backdrop'), request=++coverRequest;
+      coverFeature.hidden=true;
+      coverDefault.hidden=false;
+      if(source) {
+        const image=new Image();
+        image.referrerPolicy='no-referrer';
+        image.onload=()=>{
+          if(request!==coverRequest) return;
+          coverFeature.referrerPolicy='no-referrer';
+          coverFeature.src=source;
+          coverFeature.hidden=false;
+          coverDefault.hidden=true;
+        };
+        image.src=source;
+      }
       const title=el('front-title');
-      title.textContent=spotlight.title;
-      title.style.setProperty('--title-scale',String(Math.max(4.1,Math.min(31,230/(Array.from(spotlight.title).length+1)))));
-      const cinemaCount=new Set(spotlight.sessions.map(s=>s.cinema)).size;
-      el('feature-label').textContent='En cartellera · '+cinemaCount+' '+(cinemaCount===1?'cinema':'cinemes');
+      title.textContent=film.title;
+      title.style.setProperty('--title-scale',String(Math.max(4.1,Math.min(31,230/(Array.from(film.title).length+1)))));
+      const cinemaCount=new Set(film.sessions.map(s=>s.cinema)).size;
+      el('feature-label').textContent='Destacada · '+(index+1)+' / '+spotlight.length+' · '+cinemaCount+' '+(cinemaCount===1?'cinema':'cinemes');
+      for(const [i,child] of Array.from(strip.children).entries()) child.setAttribute('aria-pressed',String(i===index));
+    }
+    function posterTile(film,small=false) {
+      const tile=elem('span',null,'poster-tile'+(small?' poster-tile-small':''));
+      tile.setAttribute('aria-hidden','true');
+      tile.append(elem('span',small?film.title.slice(0,1):film.title,'poster-type'));
+      const source=artworkUrl(film.poster_path);
+      if(source) {
+        const image=elem('img');
+        image.alt='';
+        image.decoding='async';
+        image.loading='lazy';
+        image.referrerPolicy='no-referrer';
+        image.addEventListener('error',()=>image.remove(),{once:true});
+        image.src=source;
+        tile.append(image);
+      }
+      return tile;
+    }
+    if(spotlight.length) {
+      for(const [index,film] of spotlight.entries()) {
+        const trigger=elem('button',null,'featured-pick');
+        trigger.type='button';
+        trigger.append(posterTile(film,true),elem('span',film.title,'featured-name'));
+        trigger.addEventListener('click',()=>selectFeature(index));
+        strip.append(trigger);
+      }
+      strip.hidden=spotlight.length<2;
+      selectFeature(0);
       el('open-programme').hidden=true;
       const feature=el('open-feature');
       feature.hidden=false;
-      feature.addEventListener('click',()=>openFilm(filmLookup.get(spotlight.lookup),availableDays));
+      feature.addEventListener('click',()=>openFilm(filmLookup.get(spotlight[activeFeature].lookup),availableDays));
     }
     const cinemaLink=document.querySelector('.opening-nav a[href="#coverage"]');
     cinemaLink?.addEventListener('click',()=>{el('coverage').open=true;});
@@ -316,26 +379,31 @@ function boot() {
         : 'No hi ha sessions pendents confirmades per a aquesta selecció.';
       for (const film of matches) {
         const card=elem('article',null,'card');
-        const cap=elem('header',null,'card-top');
-        const body=elem('div',null,'card-body');
         const heading=elem('h3');
-        const trigger=elem('button',film.title+(film.year?' ('+film.year+')':''),'film-title');
+        const trigger=elem('button',null,'film-title gallery-trigger');
         trigger.type='button';
         trigger.setAttribute('aria-haspopup','dialog');
         trigger.title='Veure tots els horaris dels pròxims set dies';
         trigger.addEventListener('click',()=>openFilm(filmLookup.get(film.lookup),availableDays));
+        trigger.append(posterTile(film),elem('span',film.title+(film.year?' ('+film.year+')':''),'gallery-title'));
         heading.append(trigger);
-        cap.append(heading);
-        const source=rankingSource(film);
-        if (source) {
-          const badge=elem('span',null,'rating-badge');
-          badge.setAttribute('aria-label',sources[source]+' '+formattedScore.format(film.score)+' sobre 10');
-          badge.append(elem('b',formattedScore.format(film.score)),elem('span',sources[source]));
-          cap.append(badge);
+        card.append(heading);
+        if(film.score!==null) {
+          const rating=elem('p',null,'gallery-rating');
+          rating.append(elem('strong','IMDb '+formattedScore.format(film.score)),elem('span',' / 10'));
+          card.append(rating);
         }
-        appendSessions(body,film,film.sessions,!picked);
-        appendFilmInfo(body,film,false);
-        card.append(cap,body);
+        const next=film.sessions[0];
+        const stamp=new Date(next.at), when=elem('time',(!picked?shortDay.format(stamp)+' ':'')+time.format(stamp));
+        when.dateTime=next.at;
+        const upcoming=elem('p',null,'gallery-session');
+        upcoming.append(elem('span',next.cinema,'gallery-venue'),when);
+        if(film.sessions.length>1) {
+          const more=elem('span','+'+(film.sessions.length-1),'session-count');
+          more.setAttribute('aria-label',(film.sessions.length-1)+' sessions més');
+          upcoming.append(more);
+        }
+        card.append(upcoming);
         el('films').append(card);
       }
     };

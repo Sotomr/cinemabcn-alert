@@ -53,7 +53,7 @@ def sort_films_for_tmdb_priority(films: list[Film], tz_name: str) -> list[Film]:
     )
 
 # Nueva versión de caché si cambian criterios de confianza (evita notas viejas ★ 0.0)
-_CACHE_FILENAME = "tmdb_cache_v10.json"
+_CACHE_FILENAME = "tmdb_cache_v11.json"
 
 
 def _int_env(name: str, default: int) -> int:
@@ -322,6 +322,14 @@ def _format_rating_line(
     return " ".join(parts)
 
 
+_ARTWORK_PATH = re.compile(r"/[A-Za-z0-9_-]{1,128}\.jpg", re.ASCII)
+
+
+def valid_artwork_path(value: object) -> str | None:
+    """Accept an exact movie artwork filename; never arbitrary URLs or paths."""
+    return value if isinstance(value, str) and _ARTWORK_PATH.fullmatch(value) else None
+
+
 def _rating_is_reliable(vote: float, vote_count: int, min_votes: int) -> bool:
     """
     Evita ★ 0.0. TMDB_MIN_VOTES filtra estrenos con pocos votos en TMDb (no en IMDb):
@@ -342,13 +350,14 @@ def enrich_films_with_ratings(
     max_films: int = 50,
     delay_s: float = 0.12,
     min_votes: int | None = None,
+    collect_scores: bool = True,
 ) -> None:
     """
-    Nota media desde TMDb + enlace IMDb si existe (mismo endpoint con external_ids).
-    Requiere TMDB_API_KEY (gratis en themoviedb.org).
+    Fetch official artwork and media identity in the existing detail call.
+    Scoring can be disabled for the IMDb-only guide.
     """
     if not api_key:
-        logger.info("TMDB_API_KEY no definida: sin notas.")
+        logger.info("TMDB_API_KEY no definida: sense dades TMDb.")
         return
 
     mv = min_votes if min_votes is not None else _int_env("TMDB_MIN_VOTES", 1)
@@ -397,7 +406,13 @@ def enrich_films_with_ratings(
                     continue
                 if not expected and release_year and str(detail.get("release_date") or "")[:4] != str(release_year):
                     continue
-                stored = {"id":movie_id, "imdb_id":external, "vote":detail.get("vote_average"), "votes":detail.get("vote_count")}
+                verified_artwork = bool(expected or release_year)
+                stored = {
+                    "id":movie_id, "imdb_id":external,
+                    "vote":detail.get("vote_average"), "votes":detail.get("vote_count"),
+                    "poster_path":valid_artwork_path(detail.get("poster_path")) if verified_artwork else None,
+                    "backdrop_path":valid_artwork_path(detail.get("backdrop_path")) if verified_artwork else None,
+                }
                 cache[key] = stored
                 dirty = True
             if not stored:
@@ -407,6 +422,10 @@ def enrich_films_with_ratings(
                 continue
             if external:
                 film.imdb_id = external
+            film.poster_path = valid_artwork_path(stored.get("poster_path"))
+            film.backdrop_path = valid_artwork_path(stored.get("backdrop_path"))
+            if not collect_scores:
+                continue
             va, vc = float(stored.get("vote") or 0), int(stored.get("votes") or 0)
             if _rating_is_reliable(va, vc, mv):
                 set_tmdb_score(film, va, external)

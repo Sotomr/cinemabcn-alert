@@ -7,16 +7,17 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Butaca BCN · Cartellera dels propers set dies</title>
   <meta name="description" content="Les millors pel·lícules i els horaris verificats dels cinemes de Barcelona, dia a dia.">
-  <link rel="manifest" href="./cinema-manifest.webmanifest">
+  <link rel="manifest" href="./galeria-manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./cinema-style.css">
-  <script type="module" src="./cinema-app.mjs"></script>
+  <link rel="stylesheet" href="./galeria-style.css">
+  <script type="module" src="./galeria2-app.mjs"></script>
 </head>
 <body>
   <a class="skip" href="#guide">Ves a la cartellera</a>
   <div class="cinema-cover" id="portada">
-    <img class="cinema-cover-image" src="./butaca-cover.webp" alt="" fetchpriority="high" aria-hidden="true">
+    <img id="cover-default" class="cinema-cover-image" src="./butaca-cover.webp" alt="" fetchpriority="high" aria-hidden="true">
+    <img id="cover-feature" class="cinema-cover-image" alt="" aria-hidden="true" hidden>
     <header class="mast">
       <nav class="opening-nav" aria-label="Navegació principal">
         <a href="#guide">Cartellera</a>
@@ -34,7 +35,8 @@
         <a id="open-programme" class="opening-link" href="#guide">VEURE CARTELLERA <span aria-hidden="true">→</span></a>
         <button id="open-feature" class="opening-link" type="button" hidden>VEURE SESSIONS <span aria-hidden="true">→</span></button>
       </div>
-      <h1 id="front-title">En cartellera</h1>
+      <h1 id="front-title" aria-live="polite">En cartellera</h1>
+      <div id="featured-strip" class="featured-strip" role="group" aria-label="Pel·lícules destacades" hidden></div>
     </section>
   </div>
   <main class="wrap" id="guide">

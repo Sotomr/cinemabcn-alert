@@ -31,10 +31,12 @@ def test_keeps_future_unrated_and_filters_past_and_other_period():
     assert "Sense nota verificada" in msg and "Sense verificar:" in msg
 
 
-def test_tmdb_rating_with_imdb_link_is_not_called_imdb_score():
+def test_legacy_tmdb_vote_with_imdb_link_is_not_used_to_rank():
     rating = '★ 7.8 TMDb <a href="https://www.imdb.com/title/tt1234567/">fitxa IMDb</a>'
     guide = build_guide([make("A", "20261210 18:00", rating=rating)], {}, ["Verdi"], at(10))
-    assert guide["films"][0]["scores"] == {"tmdb": 7.8}
+    assert guide["films"][0]["scores"] == {}
+    assert guide["films"][0]["score"] is None
+    assert guide["films"][0]["links"]["imdb"]["exact"]
 
 
 def test_groups_exact_imdb_id_and_permits_only_safe_links():
@@ -70,10 +72,9 @@ def test_provider_timezone_iso_is_accepted():
 
 def test_rating_links_use_exact_ids_or_explicitly_labeled_searches():
     links = film_links("Una / altra & més", "tt1234567")
-    assert set(links) == {"imdb", "filmaffinity", "filmin", "letterboxd"}
+    assert set(links) == {"imdb", "filmaffinity", "letterboxd"}
     assert links["imdb"]["exact"] and links["imdb"]["url"].endswith("/tt1234567/")
     assert links["letterboxd"]["url"].endswith("/imdb/tt1234567")
-    assert not links["filmin"]["exact"] and "%2F" in links["filmin"]["url"]
     bogus = film_links("Una", "https://example.com/")
     assert not bogus["imdb"]["exact"] and "example.com" not in bogus["imdb"]["url"]
 

@@ -165,3 +165,52 @@ body{background:#fff;color:#111}
  #films{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* Film gallery. Artwork is never a substitute for the visible title. */
+#cover-feature { z-index: -3 }
+.cinema-cover::after { background: linear-gradient(180deg,#000a 0%,transparent 29%,transparent 37%,#0007 65%,#000e 100%) }
+#front-title { margin-bottom: clamp(.85rem,2vw,1.8rem) }
+.featured-strip { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .45rem; max-width: 59rem }
+.featured-pick {
+  color: #fff; background: #151515af; display: flex; align-items: center; gap: .55rem;
+  padding: .3rem .55rem .3rem .3rem; text-align: left; min-height: 48px; min-width: 0;
+  border: 1px solid #fff8; cursor: pointer;
+}
+.featured-pick[aria-pressed=true] { border-color: #fff; color: #111; background: #fff }
+.featured-pick:focus-visible { outline-color: #fff }
+.featured-name { font-size: .88rem; font-weight: 650; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.poster-tile {
+  position: relative; width: 100%; aspect-ratio: 2 / 3; overflow: hidden; display: grid;
+  place-items: center; background: #e6e1d9; color: #222; text-align: center;
+}
+.poster-tile img { position: absolute; width: 100%; height: 100%; inset: 0; object-fit: cover; color: transparent }
+.poster-tile .poster-type { padding: .7rem; font: 700 clamp(1rem,3vw,2rem)/1.06 Georgia,serif; max-height: 95%; overflow: hidden; overflow-wrap: anywhere }
+.poster-tile-small { flex: 0 0 1.6rem; width: 1.6rem; background: #d7d1c8 }
+.poster-tile-small .poster-type { font-size: 1rem; padding: 0 }
+#films { grid-template-columns: repeat(4,minmax(0,1fr)); gap: clamp(1.35rem,3vw,3rem) clamp(.75rem,2vw,2rem); align-items: start }
+.card { border: 0; padding: 0; min-width: 0 }
+.card .gallery-trigger {
+  width: 100%; display: grid; gap: .55rem; color: #111; padding: 0;
+  text-decoration: none; font-size: clamp(1rem,2vw,1.65rem); line-height: 1.06;
+}
+.gallery-trigger:hover .gallery-title { text-decoration: underline; text-underline-offset: .15em }
+.card .gallery-trigger:focus-visible { outline-color: #161616 }
+.gallery-title { overflow-wrap: anywhere }
+.card .gallery-rating, .card .gallery-session { margin: .38rem 0 0; font-size: .875rem }
+.gallery-rating span { color: #555 }
+.gallery-session { display: flex; align-items: baseline; flex-wrap: wrap; gap: .12rem .43rem }
+.gallery-session time { font-variant-numeric: tabular-nums; font-weight: 700; color: #111 }
+.gallery-venue { overflow-wrap: anywhere }
+.session-count { font-size: .78rem; color: #555 }
+@media(max-width: 58rem) { #films { grid-template-columns: repeat(3,minmax(0,1fr)) } }
+@media(max-width: 39rem) {
+  #films { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .featured-strip { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .3rem }
+  .featured-pick { min-height: 44px }
+  .featured-name { font-size: .77rem }
+  .poster-tile-small { flex-basis: 1.37rem; width:1.37rem }
+}
+@media(max-width: 25rem) {
+  .opening-meta { flex-wrap: wrap }
+  .featured-pick { gap: .32rem }
+}

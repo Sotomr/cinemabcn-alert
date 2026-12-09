@@ -21,7 +21,8 @@ def main():
     for name in ASSETS:
         copyfile(source / name, args.output / name)
     for name in ("style.css", "app.mjs", "manifest.webmanifest"):
-        copyfile(source / name, args.output / f"cinema-{name}")
+        copyfile(source / name, args.output / f"galeria-{name}")
+    copyfile(source / "app.mjs", args.output / "galeria2-app.mjs")
     copyfile(args.guide, args.output / "guide.json")
 
 

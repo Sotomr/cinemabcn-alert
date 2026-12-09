@@ -72,3 +72,11 @@ def test_spanish_title_matches_original_english():
         "popularity": 2.0,
     }
     assert score_tmdb_title_match(q, r) >= 0.5
+
+
+def test_artwork_accepts_only_exact_relative_tmdb_filenames():
+    from tmdb_ratings import valid_artwork_path
+    assert valid_artwork_path("/AB_cd-239.jpg") == "/AB_cd-239.jpg"
+    for path in (None, "/a.svg", "/a.jpg?x", "//tmdb.org/a.jpg", "https://image.tmdb.org/a.jpg",
+                 "/foo/../a.jpg", "/a.jpg#x", "/ab%.jpg", "/a.jpg\n", "/a b.jpg"):
+        assert valid_artwork_path(path) is None

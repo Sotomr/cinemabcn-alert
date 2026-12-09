@@ -147,7 +147,9 @@ def test_tmdb_api_lookup_by_imdb_rejects_mismatched_external_id_and_keeps_good_v
             assert kwargs["params"]["external_source"] == "imdb_id"
             return Response({"movie_results":[{"id":42}]})
         assert url.endswith("/movie/42")
-        return Response({"id":42,"vote_average":8.123,"vote_count":64,"external_ids":{"imdb_id":current_id}})
+        return Response({"id":42,"vote_average":8.123,"vote_count":64,
+                         "external_ids":{"imdb_id":current_id},
+                         "poster_path":"/Trusted.jpg","backdrop_path":"//other.example/bad.jpg"})
 
     monkeypatch.setattr(requests, "get", get)
     for cache_dir in [tmp_path/"mismatch",tmp_path/"match"]:
@@ -155,14 +157,16 @@ def test_tmdb_api_lookup_by_imdb_rejects_mismatched_external_id_and_keeps_good_v
         enrich_films_with_external_ratings([film],data_dir=tmp_path,resolve_ids=False)
         if cache_dir.name == "mismatch":
             assert rating_summary(film).scores == {"imdb":7.6}
+            assert getattr(film,"poster_path",None) is None
             current_id = "tt1234567"
         else:
             assert rating_summary(film).scores == {"imdb":7.6,"tmdb":8.123}
             assert rating_summary(film).score == 7.7569
+            assert film.poster_path == "/Trusted.jpg" and film.backdrop_path is None
     assert len(calls) == 4
 
 
-def test_daily_generator_emits_ranked_weighted_and_single_source_cards(tmp_path, monkeypatch):
+def test_daily_generator_emits_imdb_scores_and_trusted_artwork_without_tmdb_votes(tmp_path, monkeypatch):
     from datetime import datetime
     from types import SimpleNamespace
     from zoneinfo import ZoneInfo
@@ -189,7 +193,8 @@ def test_daily_generator_emits_ranked_weighted_and_single_source_cards(tmp_path,
         assert key=="fixture"
         return {"id":42} if identity=="tt1234567" else None
 
-    details = dict(id=42, vote_average=8.6, vote_count=10, external_ids={"imdb_id":"tt1234567"})
+    details = dict(id=42, vote_average=8.6, vote_count=10, external_ids={"imdb_id":"tt1234567"},
+                   poster_path="/OfficialMoviePoster.jpg", backdrop_path="/OfficialMovieBackdrop.jpg")
     monkeypatch.setattr(main,"_fetch",fetch)
     monkeypatch.setattr(main,"load_settings",lambda:SimpleNamespace(
         timezone="Europe/Madrid",tmdb_api_key="fixture",data_dir=tmp_path,tmdb_max_films=32,
@@ -202,10 +207,13 @@ def test_daily_generator_emits_ranked_weighted_and_single_source_cards(tmp_path,
     guide=json.loads((tmp_path/"out/guide.json").read_text())
     first,second=guide["films"]
     assert guide["start"][:10]==day.isoformat()
-    assert first["scores"]=={"imdb":7.6,"tmdb":8.6} and first["score"]==7.9
-    assert first["weights"]=={"imdb":0.7,"tmdb":0.3}
-    assert first["source_count"]==2 and first["source"]=="IMDb 70% + TMDb 30%"
+    assert first["scores"]=={"imdb":7.6} and first["score"]==7.6
+    assert first["weights"]=={}
+    assert first["source_count"]==1 and first["source"]=="Només IMDb"
+    assert first["poster_path"]=="/OfficialMoviePoster.jpg"
+    assert first["backdrop_path"]=="/OfficialMovieBackdrop.jpg"
     assert second["score"]==5.0 and second["source"]=="Només IMDb"
+    assert second["poster_path"] is second["backdrop_path"] is None
 
 
 def test_phenomena_program_prefixes_preserve_movie_title_and_year():
