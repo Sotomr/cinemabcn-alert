@@ -14,6 +14,7 @@ from notifier import require_private_chat, send_telegram_messages
 from ratings import enrich_films_with_external_ratings, identify_films_with_imdb
 from scrapers.cartelera_cines import CarteleraCinesScraper
 from scrapers.filmoteca import FilmotecaScraper
+from scrapers.girona import GironaScraper
 from scrapers.phenomena import PhenomenaScraper
 from scrapers.zumzeig import ZumzeigScraper
 from storage import load_snapshot
@@ -73,7 +74,7 @@ def main() -> int:
     week_start, week_end = seven_days(now)
     options = dict(start=week_start.date(), end=(week_end - timedelta(days=1)).date())
     scrapers = [CarteleraCinesScraper("Verdi", **options), PhenomenaScraper(),
-                CarteleraCinesScraper("Mooby Balmes", **options), FilmotecaScraper(), ZumzeigScraper()]
+                CarteleraCinesScraper("Mooby Balmes", **options), FilmotecaScraper(), ZumzeigScraper(), GironaScraper(**options)]
     configured = [s.cinema_name for s in scrapers]
     unavailable: dict[str, str] = {}
     films: list[Film] = []

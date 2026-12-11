@@ -1,82 +1,87 @@
+"""Public, dated screenings for the Carrer de Girona cinema in Barcelona."""
 from __future__ import annotations
 
-import logging
 import re
-from typing import List
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
+import requests
+from bs4 import BeautifulSoup
 from models import Film, Show
 
 from .base import BaseScraper
 
-logger = logging.getLogger(__name__)
-
-CARTELERA_URL = "https://www.cinemesgirona.cat/cartelera"
+SOURCE_URL = "https://recine.es/cines/cinemes-girona"
+OFFICIAL_URL = "https://cinemesgirona.cat/cartellera/"
+MADRID = ZoneInfo("Europe/Madrid")
+MONTHS = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
+WEEKDAYS = "lunes martes miércoles jueves viernes sábado domingo".split()
+DAY = re.compile(r"([a-záéíóú]+), (\d{1,2}) de ([a-z]+)(?: de (\d{4}))?", re.I)
+ROW = re.compile(r"(\d{2}):(\d{2})\s*·\s*")
+VERSIONS = {"vo": "VO", "vose": "VOSE", "vosc": "VOSC", "doblada": "Doblada"}
 
 
 class GironaScraper(BaseScraper):
     cinema_name = "Cinemes Girona"
 
-    def fetch(self) -> List[Film]:
-        from utils import fetch_soup
+    def __init__(self, *, start: date | None = None, end: date | None = None):
+        self.start, self.end = start, end
 
-        soup = fetch_soup(CARTELERA_URL)
-        films: List[Film] = []
-        seen_titles: dict[str, Film] = {}
+    def fetch(self) -> list[Film]:
+        start = self.start or datetime.now(MADRID).date()
+        end = self.end or start + timedelta(days=6)
+        response = requests.get(SOURCE_URL, timeout=(5, 10), allow_redirects=False)
+        if response.status_code != 200:
+            raise RuntimeError(f"RE:CINE: HTTP {response.status_code}")
+        return self.parse(response.content, start, end)
 
-        for article in soup.select("article.article-cartelera"):
-            h2 = article.select_one("h2 a[data-titulo]") or article.select_one("h2 a")
-            if not h2:
+    def parse(self, body: bytes | str, start: date, end: date) -> list[Film]:
+        if not 0 <= (end - start).days <= 6:
+            raise ValueError("Expected a window of one to seven days")
+        soup = BeautifulSoup(body, "html.parser")
+        main = soup.select_one("main.prerender-seo")
+        heading = main and main.select_one("h1")
+        if not heading or heading.get_text(" ", strip=True).casefold() != "cartelera de cinemes girona":
+            raise ValueError("RE:CINE: unexpected cinema")
+        dates = [start + timedelta(days=n) for n in range((end - start).days + 1)]
+        movies: dict[str, Film] = {}
+        seen: set[tuple[str, str, str | None]] = set()
+        for heading in main.select("h3"):
+            match = DAY.fullmatch(heading.get_text(" ", strip=True).casefold())
+            if not match:
                 continue
-            title = (
-                h2.get("data-titulo", "").strip() or h2.get_text(strip=True)
-            )
-            if not title or len(title) < 2:
+            weekday, number, month, year = match.groups()
+            if month not in MONTHS or weekday not in WEEKDAYS:
                 continue
-
-            href = h2.get("href", "")
-            url = f"https://www.cinemesgirona.cat{href}" if href and not href.startswith("http") else href
-
-            shows: List[Show] = []
-            seen_dt: set[str] = set()
-            for a in article.select(".pelicula a[title]"):
-                raw = a.get("title", "").strip()
-                m = re.match(r"^(\d{8})\s+(\d{2}:\d{2})$", raw)
-                if m:
-                    dt_str = f"{m.group(1)} {m.group(2)}"
-                    if dt_str not in seen_dt:
-                        seen_dt.add(dt_str)
-                        shows.append(Show(datetime=dt_str))
-
-            lang_spans = article.select(".pelicula span")
-            language = ""
-            for sp in lang_spans:
-                t = sp.get_text(strip=True).upper()
-                if t in ("VOSE", "VO", "VOSC", "CASTELLÀ", "CATALÀ"):
-                    language = t
-                    break
-            if language and language in ("VOSE", "VO", "VOSC"):
-                for sh in shows:
-                    sh.language = language
-
-            norm_key = title.strip().lower()
-            if norm_key in seen_titles:
-                existing = seen_titles[norm_key]
-                existing_dts = {s.datetime for s in existing.shows}
-                for s in shows:
-                    if s.datetime not in existing_dts:
-                        existing.shows.append(s)
+            day = next((d for d in dates if d.day == int(number)
+                        and d.month == MONTHS.index(month) + 1 and d.weekday() == WEEKDAYS.index(weekday)
+                        and (not year or d.year == int(year))), None)
+            group = heading.find_next_sibling()
+            if day is None or group is None or group.name != "ul":
                 continue
-
-            film = Film(
-                cinema=self.cinema_name,
-                title=title,
-                url=url,
-                source_section="cartelera",
-                shows=shows,
-                labels=[],
-            )
-            films.append(film)
-            seen_titles[norm_key] = film
-
-        logger.info("Cinemes Girona: %s películas", len(films))
-        return films
+            for row in group.find_all("li", recursive=False):
+                link = row.find("a", href=True)
+                time_match = ROW.match(row.get_text(" ", strip=True))
+                if not link or not time_match:
+                    continue
+                href = str(link["href"])
+                title = link.get_text(" ", strip=True)
+                if not title or not re.fullmatch(r"/barcelona/pelicula/[a-z0-9-]+", href):
+                    continue
+                try:
+                    hour, minute = map(int, time_match.groups())
+                    stamp = datetime(day.year, day.month, day.day, hour, minute, tzinfo=MADRID).isoformat()
+                except ValueError:
+                    continue
+                suffix = "".join(str(part) for part in link.next_siblings).strip()
+                version = VERSIONS.get(suffix.strip("()").casefold())
+                key = href, stamp, version
+                if key not in seen:
+                    seen.add(key)
+                    movies.setdefault(href, Film(self.cinema_name, title, OFFICIAL_URL, "RE:CINE")).shows.append(
+                        Show(stamp, language=version))
+        if not movies:
+            raise ValueError("RE:CINE: no dated Cinemes Girona screenings")
+        for film in movies.values():
+            film.shows.sort(key=lambda show: show.datetime)
+        return list(movies.values())
