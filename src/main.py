@@ -74,7 +74,7 @@ def main() -> int:
     week_start, week_end = seven_days(now)
     options = dict(start=week_start.date(), end=(week_end - timedelta(days=1)).date())
     scrapers = [CarteleraCinesScraper("Verdi", **options), PhenomenaScraper(),
-                CarteleraCinesScraper("Mooby Balmes", **options), FilmotecaScraper(), ZumzeigScraper(), GironaScraper(**options)]
+                CarteleraCinesScraper("Mooby Balmes", **options), FilmotecaScraper(**options), ZumzeigScraper(), GironaScraper(**options)]
     configured = [s.cinema_name for s in scrapers]
     unavailable: dict[str, str] = {}
     films: list[Film] = []

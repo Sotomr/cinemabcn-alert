@@ -1,142 +1,110 @@
+"""Filmoteca's official monthly agenda, clipped to Butaca's rolling window."""
 from __future__ import annotations
 
-import logging
 import re
-from typing import List, Optional
-from urllib.parse import urljoin
+from datetime import date, datetime, timedelta
+from urllib.parse import parse_qs, urljoin, urlsplit
+from zoneinfo import ZoneInfo
+
+from bs4 import BeautifulSoup, NavigableString
 
 from models import Film, Show
-
 from .base import BaseScraper
 
-logger = logging.getLogger(__name__)
-
 BASE_URL = "https://www.filmoteca.cat"
-AGENDA_URL = f"{BASE_URL}/web/ca/view-agenda-setmanal"
-
-_CATALAN_DAYS = {
-    "dilluns": 0,
-    "dimarts": 1,
-    "dimecres": 2,
-    "dijous": 3,
-    "divendres": 4,
-    "dissabte": 5,
-    "diumenge": 6,
-}
-
-_CATALAN_MONTHS = {
-    "gener": 1, "febrer": 2, "març": 3, "abril": 4,
-    "maig": 5, "juny": 6, "juliol": 7, "agost": 8,
-    "setembre": 9, "octubre": 10, "novembre": 11, "desembre": 12,
-}
+AGENDA_URL = f"{BASE_URL}/web/ca/view-agenda-mensual"
+MADRID = ZoneInfo("Europe/Madrid")
+DAY_NAMES = "dilluns dimarts dimecres dijous divendres dissabte diumenge".split()
+DAY_NUMBER = re.compile(r"(\w+)\s+(\d{1,2})", re.I)
+SHOWTIME = re.compile(r"\s*(\d{1,2}):(\d{2})\s*")
+FILM_PATH = re.compile(r"/web/ca/film/[a-z0-9-]+")
+SCHOOLS = "/web/ca/cicle/programa-centres-educatius"
 
 
-def _current_year_month() -> tuple[int, int]:
-    from datetime import datetime
-    from zoneinfo import ZoneInfo
-
-    now = datetime.now(ZoneInfo("Europe/Madrid"))
-    return now.year, now.month
+def adjacent_month(month: date, offset: int) -> date:
+    year, m = divmod(month.year * 12 + month.month - 1 + offset, 12)
+    return date(year, m + 1, 1)
 
 
-def _resolve_day(day_num: int) -> str:
-    """Given just a day-of-month from the weekly agenda, resolve YYYYMMDD."""
-    from datetime import date, timedelta
-
-    year, month = _current_year_month()
-    today = date.today()
-    for delta in range(-3, 10):
-        d = today + timedelta(days=delta)
-        if d.day == day_num:
-            return d.strftime("%Y%m%d")
-    try:
-        return date(year, month, day_num).strftime("%Y%m%d")
-    except ValueError:
-        next_m = month + 1 if month < 12 else 1
-        next_y = year if month < 12 else year + 1
-        try:
-            return date(next_y, next_m, day_num).strftime("%Y%m%d")
-        except ValueError:
-            return ""
+def window_months(start: date, end: date) -> list[date]:
+    if not 0 <= (end - start).days <= 6:
+        raise ValueError("Expected one to seven days")
+    first = start.replace(day=1)
+    return [first] if end.month == first.month else [first, end.replace(day=1)]
 
 
 class FilmotecaScraper(BaseScraper):
     cinema_name = "Filmoteca"
 
-    def fetch(self) -> List[Film]:
+    def __init__(self, *, start: date | None = None, end: date | None = None):
+        self.start, self.end = start, end
+
+    def parse(self, soup: BeautifulSoup, month: date, start: date, end: date) -> list[Film]:
+        agenda = soup.select_one(".content-agenda-mes")
+        nav = [soup.select_one(f".arrow-{direction} a[href]") for direction in ("left", "right")]
+        expected = [adjacent_month(month, offset).strftime("%Y-%m") for offset in (-1, 1)]
+        if not agenda or any(not item or parse_qs(urlsplit(item["href"]).query).get("m") != [value]
+                             for item, value in zip(nav, expected)):
+            raise ValueError("Filmoteca: unexpected monthly agenda")
+        films: dict[str, Film] = {}
+        seen: set[tuple[str, str]] = set()
+        for block in agenda.select(".day"):
+            heading = block.select_one(".column-day h2")
+            match = DAY_NUMBER.fullmatch(heading.get_text(" ", strip=True).lower()) if heading else None
+            if not match:
+                continue
+            try:
+                day = month.replace(day=int(match[2]))
+            except ValueError:
+                continue
+            if DAY_NAMES[day.weekday()] != match[1] or not start <= day <= end:
+                continue
+            for row in block.select(".column-list > ul > li"):
+                film = row.find("a", href=True, recursive=False)
+                when = SHOWTIME.fullmatch(str(row.contents[0])) if row.contents else None
+                if not film or not when or not FILM_PATH.fullmatch(film["href"]):
+                    continue
+                cycles = row.select('span a[href^="/web/ca/cicle/"]')
+                if any(c["href"].startswith(SCHOOLS) for c in cycles):
+                    continue
+                if any(re.search(r"\b(?:xerrada|conferència)\b", b.get("onclick", ""), re.I) for b in row.select("button")):
+                    continue
+                title = film.get_text(" ", strip=True)
+                if not title:
+                    continue
+                subtitle = film.next_sibling
+                if isinstance(subtitle, NavigableString) and (alternate := str(subtitle).strip()) and alternate.casefold() != title.casefold():
+                    title += f" ({alternate})"
+                try:
+                    stamp = datetime(day.year, day.month, day.day, int(when[1]), int(when[2]), tzinfo=MADRID).isoformat()
+                except ValueError:
+                    continue
+                url = urljoin(BASE_URL, film["href"])
+                key = url, stamp
+                if key in seen:
+                    continue
+                seen.add(key)
+                entry = films.setdefault(url, Film(self.cinema_name, title, url, "agenda-mensual"))
+                for c in cycles:
+                    label = c.get_text(" ", strip=True)
+                    if label and label not in entry.labels:
+                        entry.labels.append(label)
+                entry.shows.append(Show(stamp))
+        return list(films.values())
+
+    def fetch(self) -> list[Film]:
         from utils import fetch_soup
 
-        soup = fetch_soup(AGENDA_URL)
-        films: List[Film] = []
-
-        for block in soup.select(".block-day"):
-            h2 = block.select_one("h2")
-            if not h2:
-                continue
-            h2_text = h2.get_text(strip=True)
-            m = re.search(r"(\d{1,2})", h2_text)
-            if not m:
-                continue
-            day_num = int(m.group(1))
-            date_str = _resolve_day(day_num)
-            if not date_str:
-                continue
-
-            for card in block.select(".card"):
-                hora_el = card.select_one(".hour, .hora")
-                hora_text = hora_el.get_text(strip=True) if hora_el else ""
-                time_m = re.search(r"(\d{1,2}):(\d{2})", hora_text)
-
-                title_el = card.select_one(".titl a") or card.select_one(".titl")
-                if not title_el:
-                    continue
-                title = title_el.get_text(strip=True)
-                if not title or len(title) < 2:
-                    continue
-
-                href = ""
-                if title_el.name == "a" and title_el.get("href"):
-                    href = urljoin(BASE_URL, title_el["href"])
-
-                subtitle_el = card.select_one(".description.mini_text-1")
-                original_title = subtitle_el.get_text(strip=True) if subtitle_el else ""
-
-                director_year = ""
-                more_info = card.select(".more-info .description.mini_text-1")
-                if more_info:
-                    director_year = more_info[0].get_text(strip=True)
-
-                cycle_el = card.select_one(".text-alternatius a") or card.select_one(
-                    ".text-alternatius"
-                )
-                cycle = cycle_el.get_text(strip=True) if cycle_el else ""
-
-                display_title = title
-                if original_title and original_title.lower() != title.lower():
-                    display_title = f"{title} ({original_title})"
-
-                labels: List[str] = []
-                if cycle:
-                    labels.append(cycle)
-                if director_year:
-                    labels.append(director_year)
-
-                shows: List[Show] = []
-                if time_m:
-                    hh = time_m.group(1).zfill(2)
-                    mm = time_m.group(2)
-                    shows.append(Show(datetime=f"{date_str} {hh}:{mm}"))
-
-                films.append(
-                    Film(
-                        cinema=self.cinema_name,
-                        title=display_title,
-                        url=href,
-                        source_section="agenda-setmanal",
-                        shows=shows,
-                        labels=labels,
-                    )
-                )
-
-        logger.info("Filmoteca: %s películas", len(films))
-        return films
+        start = self.start or datetime.now(MADRID).date()
+        end = self.end or start + timedelta(days=6)
+        grouped: dict[str, Film] = {}
+        for month in window_months(start, end):
+            soup = fetch_soup(f"{AGENDA_URL}?m={month:%Y-%m}")
+            for film in self.parse(soup, month, start, end):
+                if film.url in grouped:
+                    original = grouped[film.url]
+                    original.shows.extend(film.shows)
+                    original.labels = list(dict.fromkeys(original.labels + film.labels))
+                else:
+                    grouped[film.url] = film
+        return list(grouped.values())
