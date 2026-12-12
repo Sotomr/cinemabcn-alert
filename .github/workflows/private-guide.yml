@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: Sotomr/cinemabcn-alert
-          ref: 7b0ce809c1b8ece517a5175a39a7c681e2d842a1
+          ref: a195dc646385f2ef9510d04fc100db7a4a673891
           persist-credentials: false
 
       - uses: actions/setup-python@v6
