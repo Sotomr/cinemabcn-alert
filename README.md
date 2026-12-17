@@ -16,7 +16,9 @@ HTTPS.
   oficial. No s’infereixen dates ni horaris que la font no publica.
 - La mitjana és sobre **10**, amb el mateix pes per font i només quan la
   pel·lícula és la mateixa. **IMDb** es llegeix del seu dataset oficial per a ús
-  personal/no comercial. **Letterboxd** i **Filmin** només entren amb dades
+  individual, personal i no comercial. Si falta la clau TMDb, es busca una
+  coincidència exacta i única pel títol, l’any si consta i els àlies oficials.
+  **Letterboxd**, **Filmin** i **FilmAffinity** només entren amb dades
   obtingudes amb permís i importades (CSV). Cada títol enllaça a IMDb, FilmAffinity, Filmin i Letterboxd: quan no hi ha
   una fitxa identificada, s’obre una cerca pel títol. FilmAffinity no entra
   automàticament a la mitjana. Si no hi ha cap d’aquestes notes,
@@ -31,6 +33,7 @@ El CSV opcional `data/provider_ratings.csv` (o variable
 imdb_id,source,rating,scale
 tt1234567,letterboxd,4.0,5
 tt1234567,filmin,8.2,10
+tt1234567,filmaffinity,8.1,10
 ```
 
 No afegeixis les teves dades privades o datasets comercials al repositori.
@@ -57,8 +60,14 @@ SKIP_TELEGRAM=1 python src/main.py
 El directori `data/run/` conté `guide.json` (els set dies següents amb les sessions que les fonts
 hagin publicat) i `telegram-preview.txt` (la selecció futura).
 Per configurar TMDb i Telegram pots partir de `.env.example`. L’execució
-programada obté el dataset IMDb en un fitxer temporal; si falla, segueix amb
-les fonts disponibles.
+programada descarrega `title.ratings.tsv.gz`, `title.basics.tsv.gz` i
+`title.akas.tsv.gz` del [dataset no comercial d’IMDb](https://developer.imdb.com/non-commercial-datasets/).
+Si falta un fitxer, continua amb les identificacions i fonts disponibles.
+Els fitxers ocupen aproximadament 770 MB en total, no es pugen com a artefactes
+i no s’han de publicar. Per verificar la generació sense xarxa, afegeix
+`--ratings-data /ruta/privada` a l’ordre amb `--from-snapshot`.
+
+Information courtesy of [IMDb](https://www.imdb.com) (https://www.imdb.com). Used with permission.
 
 ## Execució i desplegament
 

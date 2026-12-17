@@ -6,7 +6,7 @@ const shortDate = formatter({day:'numeric',month:'short'});
 const shortDay = formatter({weekday:'short'});
 const time = formatter({hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const formattedScore = new Intl.NumberFormat('ca-ES', {maximumFractionDigits:1,minimumFractionDigits:1});
-const sources = {imdb:'IMDb',letterboxd:'Letterboxd',filmin:'Filmin',tmdb:'TMDb'};
+const sources = {imdb:'IMDb',letterboxd:'Letterboxd',filmin:'Filmin',filmaffinity:'FilmAffinity',tmdb:'TMDb'};
 const providers = {
   imdb:['IMDb','imdb.com'], filmaffinity:['FilmAffinity','filmaffinity.com'],
   filmin:['Filmin','filmin.es'], letterboxd:['Letterboxd','letterboxd.com']
@@ -23,15 +23,116 @@ export function rollingDays(now = new Date()) {
     return day;
   });
 }
-export function moviesOn(films, key, cinema, now = new Date()) {
-  return films.map(film => ({...film,sessions:(Array.isArray(film.sessions)?film.sessions:[])
-    .filter(s => {
-      const dt = new Date(s.at);
-      return (!cinema||s.cinema===cinema) && Number.isFinite(dt.valueOf()) && (now===null||dt>=now) && dayKey(dt)===key;
-    })
-    .sort((a,b) => Date.parse(a.at)-Date.parse(b.at) || String(a.cinema).localeCompare(String(b.cinema),'ca'))
-  })).filter(film => film.sessions.length)
+export function dateChoices(now=new Date()) {
+  const today=dayKey(now);
+  return [...rollingDays(now).map(day=>({key:dayKey(day),day,today:dayKey(day)===today})),{key:'',day:null,today:false}];
+}
+const titleNorm = value => String(value??'').toLowerCase().normalize('NFD')
+  .replace(/\p{M}/gu,'').replace(/([a-z])['’](?=[a-z])/g,'$1 ')
+  .replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const titleKey = title => titleNorm(title).replace(/\s/g,'');
+const imdbId = film => film.links?.imdb?.exact===true
+  ? /\/title\/(tt[0-9]{7,12})(?:\/|$)/.exec(film.links.imdb.url)?.[1] : undefined;
+const namesFor = film => [film.title,film.original_title,...(Array.isArray(film.aliases)?film.aliases:[])].filter(x=>typeof x==='string');
+const sameYear = (a,b) => !a||!b||String(a)===String(b);
+const scoreValid = value => Number.isFinite(value)&&value>=0&&value<=10;
+const notesFor = film => Object.entries(film.scores??{}).filter(([name,value])=>sources[name]&&scoreValid(value));
+const rankingNotes = film => ['imdb','tmdb'].flatMap(source =>
+  scoreValid(film.scores?.[source])?[[source,film.scores[source]]]:[]);
+export function scoreFrom(film) {
+  const values=rankingNotes(film);
+  if(values.length===2) return (7*values[0][1]+3*values[1][1])/10;
+  if(values.length===1) return values[0][1];
+  return null;
+}
+export function consolidate(films) {
+  const groups=[], titles=new Map();
+  for (const film of films) {
+    const key=titleKey(film.title);
+    if (!titles.has(key)) titles.set(key,{ids:new Set(),years:new Set()});
+    const {ids,years}=titles.get(key), id=imdbId(film);
+    if(id) ids.add(id);
+    if(film.year) years.add(String(film.year));
+  }
+  for (const film of films) {
+    const id=imdbId(film);
+    const main=titleKey(film.title);
+    const keys=new Set(namesFor(film).map(titleKey).filter(Boolean));
+    const exact=id?groups.find(g=>g.id===id):null;
+    const matches=groups.filter(g=>main&&g.keys.has(main)&&sameYear(film.year,g.year)&&(!id||!g.id||id===g.id));
+    // Join different labels on a verified ID; do not bind an unresolved title to
+    // conflicting released films just because their localized titles coincide.
+    const {ids,years}=titles.get(main);
+    const safeFallback=ids.size<=1&&years.size<=1;
+    const group=exact||(safeFallback&&matches.length===1?matches[0]:null);
+    if (!group) {
+      groups.push({id,keys,year:film.year,film:{...film,aliases:namesFor(film),scores:{...film.scores},links:{...film.links},sessions:[...(film.sessions??[])]}});
+      continue;
+    }
+    group.id ||= id;
+    group.year ||= film.year;
+    for (const key of keys) group.keys.add(key);
+    group.film.year ||= film.year;
+    group.film.aliases=[...new Set([...group.film.aliases,...namesFor(film)])];
+    group.film.sessions.push(...(film.sessions??[]));
+    for (const [source,score] of notesFor(film)) if (!scoreValid(group.film.scores[source])) group.film.scores[source]=score;
+    if (!scoreValid(group.film.score)&&scoreValid(film.score)) group.film.score=film.score;
+    for (const [name,link] of Object.entries(film.links??{})) {
+      if (!group.film.links[name]||link?.exact&&!group.film.links[name]?.exact) group.film.links[name]=link;
+    }
+  }
+  return groups.map(({film})=>({...film,score:scoreFrom(film)}));
+}
+function wordDistance(a,b) {
+  const dp=Array.from({length:a.length+1},(_,i)=>[i]);
+  for(let j=0;j<=b.length;j++) dp[0][j]=j;
+  for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++) {
+    dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(a[i-1]!==b[j-1]));
+    if(i>1&&j>1&&a[i-2]===b[j-1]&&a[i-1]===b[j-2]) dp[i][j]=Math.min(dp[i][j],dp[i-2][j-2]+1);
+  }
+  return dp[a.length][b.length];
+}
+export function matchesTitle(film, rawQuery) {
+  const query=titleNorm(String(rawQuery??'').slice(0,100));
+  if(!query) return true;
+  return namesFor(film).some(name=>{
+    const normalized=titleNorm(name);
+    if(normalized.includes(query)) return true;
+    const words=normalized.split(' ');
+    return query.split(' ').every(q=>words.some(w=>w.startsWith(q)||
+      (q.length>=4&&Math.abs(q.length-w.length)<=(q.length>=8?2:1)&&wordDistance(q,w)<=(q.length>=8?2:1))));
+  });
+}
+export function moviesOn(films, key, cinema, now = new Date(), query='', days=null) {
+  return films.filter(film=>matchesTitle(film,query)).map(film => {
+    const seen=new Set();
+    const sessions=(Array.isArray(film.sessions)?film.sessions:[]).filter(s=>{
+      const dt=new Date(s.at);
+      if ((cinema&&s.cinema!==cinema)||!Number.isFinite(dt.valueOf())||(now!==null&&dt<now)) return false;
+      const day=dayKey(dt);
+      if ((key&&day!==key)||(!key&&days&&!days.has(day))) return false;
+      const k=JSON.stringify([s.cinema,dt.valueOf(),s.language??'',s.room??'']);
+      if(seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    }).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)||String(a.cinema).localeCompare(String(b.cinema),'ca'));
+    return {...film,score:scoreFrom(film),sessions};
+  }).filter(film => film.sessions.length)
     .sort((a,b) => (b.score??-1)-(a.score??-1) || a.title.localeCompare(b.title,'ca'));
+}
+export function filmWeek(film, keys, now=new Date()) {
+  return moviesOn([film],'','',now,'',keys)[0]?.sessions??[];
+}
+export function cinemaSessions(sessions) {
+  const map=new Map();
+  for (const s of sessions) {
+    const day=dayKey(new Date(s.at));
+    if(!map.has(s.cinema)) map.set(s.cinema,new Map());
+    const dateMap=map.get(s.cinema);
+    if(!dateMap.has(day)) dateMap.set(day,[]);
+    dateMap.get(day).push(s);
+  }
+  return [...map.entries()].sort(([a],[b])=>rankCinema(a??'')-rankCinema(b??'')||String(a??'').localeCompare(String(b??''),'ca'));
 }
 export function bookingLink(value) {
   try {
@@ -85,9 +186,76 @@ function boot() {
     pendingInstall=undefined;
     el('install').hidden=true;
   });
+  function appendFilmInfo(parent,film) {
+    const score=elem('p');
+    if (typeof film.score==='number' && Number.isFinite(film.score)) {
+      const counted=rankingNotes(film);
+      score.append(elem('strong',(counted.length>1?'Mitjana ponderada ':'★ ')+formattedScore.format(film.score)+'/10'));
+      if (counted.length>1) score.append(' · '+counted.map(([name,value])=>sources[name]+' '+formattedScore.format(value)).join(' · '));
+      else if(counted.length) score.append(' · '+sources[counted[0][0]]+' (una font)');
+    } else score.textContent='Encara sense nota verificada';
+    parent.append(score);
+    const links = providerLinks(film.links);
+    if (links.length) {
+      const list = elem('ul',null,'source-links');
+      list.setAttribute('aria-label','Fitxes i cerques de '+film.title);
+      for (const {name,href,exact} of links) {
+        const item=elem('li');
+        const link=elem('a',name+(exact?'':' · Cerca'));
+        link.href=href;
+        link.setAttribute('aria-label',(exact?'Fitxa de ':'Cerca de ')+film.title+' a '+name);
+        item.append(link);
+        list.append(item);
+      }
+      parent.append(list);
+    }
+  }
+  function appendSessions(parent,film,sessions,withDates) {
+    for(const [venue,daily] of cinemaSessions(sessions)) {
+      const venueSection=elem('section',null,'venue');
+      venueSection.append(elem('h4',venue));
+      for (const [day,sessions] of daily) {
+        if (withDates) venueSection.append(elem('p',upper(longDate.format(dateKey(day))),'session-day'));
+        const times=elem('ul',null,'times');
+        for (const session of sessions) {
+          const line=elem('li');
+          const when=elem('time',time.format(new Date(session.at)));
+          when.dateTime=session.at;
+          const href=bookingLink(session.url);
+          if(href) {
+            const link=elem('a');
+            link.href=href;
+            link.setAttribute('aria-label','Fitxa de '+film.title+' al '+venue+' a les '+when.textContent);
+            link.append(when);
+            line.append(link);
+          } else line.append(when);
+          const meta=[session.language,session.room].filter(Boolean).join(' · ');
+          if (meta) line.append(elem('span',meta,'meta'));
+          times.append(line);
+        }
+        venueSection.append(times);
+      }
+      parent.append(venueSection);
+    }
+  }
+  const detail=el('film-detail');
+  el('film-detail-close').addEventListener('click',()=>detail.close());
+  function openFilm(film,keys) {
+    el('film-detail-title').textContent=film.title+(film.year?' ('+film.year+')':'');
+    const contents=el('film-detail-content');
+    contents.replaceChildren();
+    appendFilmInfo(contents,film);
+    const all=filmWeek(film,keys);
+    contents.append(elem('h3','Horaris dels pròxims set dies'));
+    if(!all.length) contents.append(elem('p','No hi ha sessions futures publicades.'));
+    else appendSessions(contents,film,all,true);
+    detail.scrollTop=0;
+    detail.showModal();
+  }
   function render(data) {
     const {films,cinemas={},unavailable={}} = data??{};
     if (!Array.isArray(films) || !Number.isFinite(Date.parse(data.as_of)) || !Number.isFinite(Date.parse(data.before))) throw new Error('Dades no vàlides');
+    const uniqueFilms=consolidate(films);
     const before = dayKey(new Date(data.before));
     const since = dayKey(new Date(Number.isFinite(Date.parse(data.start))?data.start:data.as_of));
     const entries = new Set([...Object.keys(cinemas),...Object.keys(unavailable)]);
@@ -102,72 +270,49 @@ function boot() {
       const message = unavailable[name] ? 'Horaris no verificats: '+unavailable[name] : Number.isInteger(count)&&count>0 ? count+' sessions verificades en l’actualització' : 'Cap horari confirmat';
       el('venues').append(elem('li',name+' · '+message));
     }
+    const availableDays=new Set(days.map(dayKey).filter(key=>key>=since&&key<before));
+    const filmLookup=new Map(uniqueFilms.map((film,id)=>[id,film]));
+    const allFilms=uniqueFilms.map((film,id)=>({...film,lookup:id}));
     const show = () => {
       for (const child of el('days').children) child.setAttribute('aria-pressed',String(child.dataset.key===picked));
-      el('selected').textContent=upper(longDate.format(dateKey(picked)));
+      el('selected').textContent=picked?upper(longDate.format(dateKey(picked))):'Pròxims set dies';
       el('films').replaceChildren();
-      const covered = picked>=since&&picked<before;
+      const covered = picked?availableDays.has(picked):availableDays.size>0;
       const cinema = el('cinema').value;
-      const matches = covered?moviesOn(films,picked,cinema):[];
+      const query=el('search').value.trim();
+      const matches = covered?moviesOn(allFilms,picked,cinema,new Date(),query,availableDays):[];
       el('matches').textContent = matches.length
         ? matches.length+(matches.length===1?' pel·lícula amb sessions publicades':' pel·lícules amb sessions publicades')
         : !covered ? 'L’última actualització no cobreix aquest dia.'
+        : query ? 'Cap pel·lícula amb aquest títol i aquests filtres.'
         : unavailable[cinema] ? 'No hem pogut verificar els horaris d’aquest cinema.'
         : 'No hi ha sessions pendents confirmades per a aquesta selecció.';
       for (const film of matches) {
         const card=elem('article',null,'card');
-        card.append(elem('h3',film.title));
-        const score=elem('p');
-        if (typeof film.score==='number' && Number.isFinite(film.score)) {
-          score.append(elem('strong','★ '+formattedScore.format(film.score)+'/10'));
-          const notes=Object.entries(film.scores??{}).filter(([name,value])=>sources[name]&&Number.isFinite(value));
-          if (notes.length) score.append(' · '+notes.map(([name,value])=>sources[name]+' '+formattedScore.format(value)).join(' · '));
-          if (notes.length===1&&notes[0][0]==='tmdb') score.append(' (alternativa)');
-        } else score.textContent='Encara sense nota verificada';
-        card.append(score);
-        const links = providerLinks(film.links);
-        if (links.length) {
-          const list = elem('ul',null,'source-links');
-          list.setAttribute('aria-label','Fitxes i cerques de '+film.title);
-          for (const {name,href,exact} of links) {
-            const item=elem('li');
-            const link=elem('a',name+(exact?'':' · Cerca'));
-            link.href=href;
-            link.setAttribute('aria-label',(exact?'Fitxa de ':'Cerca de ')+film.title+' a '+name);
-            item.append(link);
-            list.append(item);
-          }
-          card.append(list);
-        }
-        const times=elem('ul',null,'times');
-        for (const session of film.sessions) {
-          const line=elem('li');
-          const when=elem('time',time.format(new Date(session.at)));
-          when.dateTime=session.at;
-          line.append(when,elem('span',[session.cinema,session.language,session.room].filter(Boolean).join(' · '),'meta'));
-          const href=bookingLink(session.url);
-          if(href) {
-            const link=elem('a','Fitxa ↗');
-            link.href=href;
-            link.setAttribute('aria-label','Fitxa de '+film.title+' al '+session.cinema+' a les '+when.textContent);
-            line.append(link);
-          }
-          times.append(line);
-        }
-        card.append(times);
+        const heading=elem('h3');
+        const trigger=elem('button',film.title+(film.year?' ('+film.year+')':''),'film-title');
+        trigger.type='button';
+        trigger.setAttribute('aria-haspopup','dialog');
+        trigger.title='Veure tots els horaris dels pròxims set dies';
+        trigger.addEventListener('click',()=>openFilm(filmLookup.get(film.lookup),availableDays));
+        heading.append(trigger);
+        card.append(heading);
+        appendFilmInfo(card,film);
+        appendSessions(card,film,film.sessions,!picked);
         el('films').append(card);
       }
     };
-    for (const day of days) {
-      const key=dayKey(day), chip=elem('button',null,'day');
+    for (const {key,day,today:isToday} of dateChoices(now)) {
+      const chip=elem('button',day?null:'7 dies',day?'day':'day week-chip');
       chip.type='button';
       chip.dataset.key=key;
-      chip.setAttribute('aria-label',longDate.format(day)+(key===today?', avui':''));
-      chip.append(elem('span',shortDay.format(day).replace(/\.$/,'')),elem('b',formatter({day:'numeric'}).format(day)));
+      chip.setAttribute('aria-label',day?longDate.format(day)+(isToday?', avui':''):'Tots els pròxims set dies');
+      if(day) chip.append(elem('span',isToday?'Avui':shortDay.format(day).replace(/\.$/,'')),elem('b',formatter({day:'numeric'}).format(day)));
       chip.addEventListener('click',() => {picked=key;show();});
       el('days').append(chip);
     }
     el('cinema').addEventListener('change',show);
+    el('search').addEventListener('input',show);
     el('filters').hidden=false;
     el('coverage').hidden=false;
     show();
