@@ -3,9 +3,11 @@ name: Actualitzar la web privada de Butaca BCN
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/private-guide.yml']
+    paths: ['.github/workflows/private-guide.yml', 'scripts/snapshot_resilience.py']
   schedule:
     - cron: '15 8 * * *'
+      timezone: Europe/Madrid
+    - cron: '35 15 * * *'
       timezone: Europe/Madrid
   workflow_dispatch:
 
@@ -38,6 +40,15 @@ jobs:
           ref: a195dc646385f2ef9510d04fc100db7a4a673891
           persist-credentials: false
 
+      - name: Obtenir els controls de publicació de la revisió desplegada
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          path: publisher-tools
+          sparse-checkout: scripts/snapshot_resilience.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -56,7 +67,11 @@ jobs:
           download title.ratings & p1=$!
           download title.basics & p2=$!
           download title.akas & p3=$!
-          wait "$p1"; wait "$p2"; wait "$p3"
+          for download_pid in "$p1" "$p2" "$p3"; do
+            if ! wait "$download_pid"; then
+              echo "::warning::Importació IMDb incompleta; publiquem els horaris disponibles."
+            fi
+          done
 
       - name: Generar els pròxims set dies amb Python
         env:
@@ -70,17 +85,23 @@ jobs:
             exit 1
           fi
           python scripts/publish_private_guide.py --guide "$RUNNER_TEMP/butaca/guide.json" --validate-only
+      - name: Separar cobertura de cartellera i metadades
+        env:
+          GH_TOKEN: ${{ secrets.BUTACA_GUIDE_WRITE_TOKEN }}
+        run: |
+          set -euo pipefail
+          previous="$RUNNER_TEMP/butaca-previous-release"
+          if ! gh release view current-guide --repo "$PRIVATE_GUIDE_REPO" --json body --jq .body > "$previous"; then
+            rm -f "$previous"
+            echo "::warning::No hi ha una còpia anterior accessible."
+          fi
+          python publisher-tools/scripts/snapshot_resilience.py --guide "$RUNNER_TEMP/butaca/guide.json" --previous-release "$previous"
           python - <<'PY'
           import json, os
           from pathlib import Path
           g = json.loads((Path(os.environ["RUNNER_TEMP"]) / "butaca" / "guide.json").read_text())
           films = g["films"]
-          for name in ("Verdi", "Mooby Balmes"):
-              if not g["cinemas"].get(name) or name in g["unavailable"]:
-                  raise SystemExit(f"No s'ha pogut verificar {name}; es conserva la guia anterior.")
           rated = sum(isinstance(f.get("scores", {}).get("imdb"), (int, float)) for f in films)
-          if not rated:
-              raise SystemExit("Cap nota IMDb verificada; es conserva la guia anterior.")
           posters = sum(bool(f.get("poster_path")) for f in films)
           print(f"Guia verificada: {len(films)} pel·lícules, {rated} amb nota IMDb, {posters} amb cartell.")
           PY
@@ -99,21 +120,24 @@ jobs:
           if ! gh release view "$tag" --repo "$PRIVATE_GUIDE_REPO" >/dev/null 2>&1; then
             gh release create "$tag" --repo "$PRIVATE_GUIDE_REPO" --target main --title "Cartellera actual" --notes "Guia personal. Només es conserva l’últim fitxer." --latest=false
           fi
+          gzip -n -c "$file" | base64 -w 0 > "$RUNNER_TEMP/butaca-guide.base64"
+          test "$(wc -c < "$RUNNER_TEMP/butaca-guide.base64")" -lt 60000
           gh release upload "$tag" "$file" --repo "$PRIVATE_GUIDE_REPO"
           gh release download "$tag" --repo "$PRIVATE_GUIDE_REPO" --pattern "$new" --output "$RUNNER_TEMP/verified-guide.json"
           cmp "$file" "$RUNNER_TEMP/verified-guide.json"
           # Keep only the current snapshot in private release metadata. This gives
           # owner-private readers a small authenticated response without a binary redirect.
-          gzip -n -c "$file" | base64 -w 0 > "$RUNNER_TEMP/butaca-guide.base64"
-          test "$(wc -c < "$RUNNER_TEMP/butaca-guide.base64")" -lt 60000
           { echo 'BUTACA_PRIVATE_GUIDE_V1'; cat "$RUNNER_TEMP/butaca-guide.base64"; } > "$RUNNER_TEMP/butaca-release-body"
           gh release edit "$tag" --repo "$PRIVATE_GUIDE_REPO" --notes-file "$RUNNER_TEMP/butaca-release-body" >/dev/null
           gh release view "$tag" --repo "$PRIVATE_GUIDE_REPO" --json body --jq .body \
             | tail -n +2 | base64 -d | gzip -dc > "$RUNNER_TEMP/butaca-verified-metadata.json"
           cmp "$file" "$RUNNER_TEMP/butaca-verified-metadata.json"
-          while IFS= read -r old; do
-            if [[ "$old" =~ ^guide-[0-9]+-[0-9]+\.json$ && "$old" != "$new" ]]; then
-              gh release delete-asset "$tag" "$old" --repo "$PRIVATE_GUIDE_REPO" --yes
-            fi
-          done < <(gh release view "$tag" --repo "$PRIVATE_GUIDE_REPO" --json assets --jq '.assets[].name')
+          # Keep the preceding verified asset as well as today's snapshot.
+          gh release view "$tag" --repo "$PRIVATE_GUIDE_REPO" --json assets \
+            --jq '.assets | sort_by(.createdAt) | reverse | .[2:] | .[].name' \
+          | while IFS= read -r old; do
+              if [[ "$old" =~ ^guide-[0-9]+-[0-9]+\.json$ && "$old" != "$new" ]]; then
+                gh release delete-asset "$tag" "$old" --repo "$PRIVATE_GUIDE_REPO" --yes || echo "::warning::No s’ha retirat una còpia antiga."
+              fi
+            done
           echo "Guia privada actualitzada i verificada."
