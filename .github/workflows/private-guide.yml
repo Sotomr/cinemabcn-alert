@@ -3,7 +3,7 @@ name: Actualitzar la web privada de Butaca BCN
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/private-guide.yml', 'scripts/snapshot_resilience.py']
+    paths: ['.github/workflows/private-guide.yml', 'scripts/snapshot_resilience.py', 'scripts/espai_texas_official.py']
   schedule:
     - cron: '15 8 * * *'
       timezone: Europe/Madrid
@@ -27,7 +27,7 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - name: Comprovar que la destinació continua sent privada
         env:
@@ -45,7 +45,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: publisher-tools
-          sparse-checkout: scripts/snapshot_resilience.py
+          sparse-checkout: |
+            scripts/snapshot_resilience.py
+            scripts/espai_texas_official.py
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -85,6 +87,12 @@ jobs:
             exit 1
           fi
           python scripts/publish_private_guide.py --guide "$RUNNER_TEMP/butaca/guide.json" --validate-only
+      - name: Afegir els horaris de l’Espai Texas des de la seva cartellera oficial
+        run: |
+          if ! timeout 70 python publisher-tools/scripts/espai_texas_official.py --guide "$RUNNER_TEMP/butaca/guide.json"; then
+            echo "::warning::Horaris de l’Espai Texas sense verificar; conservem la resta de cinemes."
+          fi
+
       - name: Separar cobertura de cartellera i metadades
         env:
           GH_TOKEN: ${{ secrets.BUTACA_GUIDE_WRITE_TOKEN }}
