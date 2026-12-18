@@ -1,0 +1,19 @@
+name: Provar la font oficial de l’Espai Texas
+on:
+  push:
+    branches: ['probe/butaca-espai-texas']
+permissions:
+  contents: read
+jobs:
+  source-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q -r requirements.txt
+      - run: timeout 70 python scripts/espai_texas_official.py
