@@ -18,6 +18,7 @@ OFFICIAL = {
     "Cinemes Girona": {"cinemesgirona.cat", "www.cinemesgirona.cat", "girona.admit-one.eu"},
     "Filmoteca": {"filmoteca.cat", "www.filmoteca.cat"},
     "Zumzeig": {"zumzeigcine.coop", "www.zumzeigcine.coop"},
+    "Espai Texas": {"espaitexas.cat"},
     "Phenomena": {"phenomena-experience.com", "www.phenomena-experience.com"},
 }
 MAX_AGE = timedelta(hours=36)
@@ -119,7 +120,9 @@ def main():
     parser.add_argument("--guide", type=Path, required=True)
     parser.add_argument("--previous-release", type=Path)
     args = parser.parse_args()
-    current = summarize(json.loads(args.guide.read_text()))
+    current = json.loads(args.guide.read_text())
+    current["cinemas"].setdefault("Espai Texas", 0)
+    current = summarize(current)
     try:
         previous = read_previous(args.previous_release)
         if previous:
