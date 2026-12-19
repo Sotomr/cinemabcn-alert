@@ -9,7 +9,7 @@ from urllib.parse import quote, urlencode, urlsplit
 from zoneinfo import ZoneInfo
 
 from models import Film
-from ratings import rating_summary
+from ratings import imdb_id_for_film, rating_summary
 from utils import film_title_dedupe_key
 
 DAYS = ("dl.", "dt.", "dc.", "dj.", "dv.", "ds.", "dg.")
@@ -94,6 +94,7 @@ def build_guide(
         if not any(t is not None and start <= t < end for _, t in times):
             continue
         summary = rating_summary(film)
+        imdb_id = imdb_id_for_film(film)
         title = display_title(film.title)
         score = summary.score if summary else None
         scores = summary.scores if summary else {}
@@ -101,10 +102,10 @@ def build_guide(
         source_count = len(set(scores) - {"tmdb"})
         # Exact identity first. Without an identifier, never join titles across
         # cinemas: remakes and identical translated titles are common.
-        key = summary.imdb_id if summary and summary.imdb_id else film.cinema + ":" + film_title_dedupe_key(film.title)
+        key = imdb_id or film.cinema + ":" + film_title_dedupe_key(film.title)
         item = groups.setdefault(key, dict(title=title, score=score, source=source,
                                             source_count=source_count, scores=scores,
-                                            links=film_links(title, summary.imdb_id if summary else None), sessions=[]))
+                                            links=film_links(title, imdb_id), sessions=[]))
         if (source_count, score is not None) > (item["source_count"], item["score"] is not None):
             item.update(score=score, source=source, source_count=source_count, scores=scores)
         for show, epoch in times:
@@ -116,7 +117,7 @@ def build_guide(
                 continue
             unique_sessions.add(dedupe)
             counts[film.cinema] = counts.get(film.cinema, 0) + 1
-            item["sessions"].append(dict(cinema=film.cinema, at=stamp, url=qualified_url(film.url),
+            item["sessions"].append(dict(title=title, cinema=film.cinema, at=stamp, url=qualified_url(film.url),
                                          language=show.language, room=show.room, source=film.source_section))
     items = list(groups.values())
     for item in items:
