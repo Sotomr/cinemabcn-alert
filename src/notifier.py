@@ -57,6 +57,8 @@ def send_telegram_messages(token: str, chat_id: str, parts: List[str]) -> None:
         }
         r = requests.post(url, json=payload, timeout=30)
         r.raise_for_status()
+        if r.json().get("ok") is not True:
+            raise RuntimeError("Telegram did not confirm delivery")
         logger.info(
             "Telegram parte %s/%s (%s caracteres)",
             i + 1,
