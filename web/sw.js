@@ -1,42 +1,89 @@
-const shell = 'butaca-shell-v2';
-const snapshot = 'butaca-guide-v1';
+importScripts('./guide.js');
+
+const shellVersion = 'dev';
+const shell = 'butaca-shell-' + shellVersion;
+const {snapshot, valid} = globalThis.ButacaGuide;
 const path = name => new URL(name, self.registration.scope).href;
 const guide = path('guide.json');
-const assets = ['', 'index.html','style.css','app.mjs','manifest.webmanifest','icon-192.png','icon-512.png'].map(path);
+const index = path('index.html');
+const assets = ['index.html','style.css','app.mjs','guide.js','manifest.webmanifest','icon-192.png','icon-512.png'].map(path);
+
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(shell).then(cache => cache.addAll(assets)).then(() => self.skipWaiting()));
+  const requests = assets.map(url => new Request(url, {cache:'reload'}));
+  event.waitUntil(caches.open(shell).then(cache => cache.addAll(requests)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys
-    .filter(key => key.startsWith('butaca-') && ![shell,snapshot].includes(key))
+    .filter(key => key.startsWith('butaca-shell-') && key !== shell)
     .map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
-async function fetchGuide(request) {
-  const cache=await caches.open(snapshot);
+
+async function validResponse(response) {
   try {
-    const response=await fetch(request,{signal:AbortSignal.timeout(6000)});
-    if (!response.ok) throw new Error('Sense cartellera');
-    const data=await response.clone().json();
-    if (!Array.isArray(data?.films)||!Number.isFinite(Date.parse(data.as_of))||!Number.isFinite(Date.parse(data.before))) {
-      throw new Error('Format de la cartellera incorrecte');
-    }
-    await cache.put(guide,response.clone());
-    return response;
+    return valid(await response.clone().json());
   } catch {
-    const saved=await cache.match(guide);
-    if (!saved) return Response.error();
-    const headers=new Headers(saved.headers);
-    headers.set('X-Butaca-Cached','1');
-    return new Response(saved.body,{status:200,headers});
+    return false;
   }
 }
+
+async function fetchGuide(request) {
+  const cache = await caches.open(snapshot).catch(() => null);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 6000);
+  let error = 'network';
+  try {
+    const response = await fetch(request, {cache:'no-store', signal:controller.signal});
+    if (response.ok) {
+      if (await validResponse(response)) {
+        await cache?.put(guide, response.clone()).catch(() => {});
+        return response;
+      }
+      if (!controller.signal.aborted) error = 'invalid';
+    }
+  } catch {
+    // Serve the last valid guide if the request fails.
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  const headers = new Headers({'X-Butaca-Error':error});
+  const saved = await cache?.match(guide).catch(() => null);
+  if (!saved || !await validResponse(saved)) {
+    return new Response(null, {status:error === 'invalid' ? 502 : 503, headers});
+  }
+  for (const [name, value] of saved.headers) headers.set(name, value);
+  headers.set('X-Butaca-Error', error);
+  headers.set('X-Butaca-Cached', '1');
+  return new Response(saved.body, {status:200, headers});
+}
+
+async function fetchShell(request, url) {
+  const cache = await caches.open(shell);
+  if (shellVersion === 'dev') {
+    try {
+      const response = await fetch(request, {cache:'no-store'});
+      if (response.ok) return response;
+    } catch {
+      // The unpackaged shell still has an offline copy.
+    }
+  }
+  return (await cache.match(url)) || fetch(request);
+}
+
 self.addEventListener('fetch', event => {
-  const {request}=event;
-  if (request.method!=='GET') return;
-  if (request.url===guide) event.respondWith(fetchGuide(request));
-  else if (assets.includes(request.url)) {
-    event.respondWith(caches.open(shell).then(cache=>cache.match(request)).then(saved=>saved||fetch(request)));
-  } else if (request.mode==='navigate' && request.url.startsWith(self.registration.scope)) {
-    event.respondWith(fetch(request).catch(()=>caches.open(shell).then(cache=>cache.match(path('index.html')))));
+  const {request} = event;
+  if (request.method !== 'GET') return;
+  if (request.url === guide) {
+    event.respondWith(fetchGuide(request));
+  } else if (assets.includes(request.url)) {
+    event.respondWith(fetchShell(request, request.url));
+  } else if (request.mode === 'navigate' && request.url.startsWith(self.registration.scope)) {
+    const url = new URL(request.url);
+    url.search = '';
+    if (url.href === path('') || url.href === index) {
+      event.respondWith(fetchShell(request, index));
+    } else {
+      event.respondWith(fetch(request).catch(() => caches.open(shell).then(cache => cache.match(index))));
+    }
   }
 });
