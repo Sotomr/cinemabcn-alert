@@ -3,10 +3,13 @@ from __future__ import annotations
 import logging
 import os
 import re
+from datetime import datetime, timedelta
 from typing import Dict, List
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
+from zoneinfo import ZoneInfo
 
 from models import Film, Show
+from utils import fetch_soup, screening_language, split_screening_version
 
 from .base import BaseScraper
 
@@ -25,8 +28,6 @@ class ZumzeigScraper(BaseScraper):
     cinema_name = "Zumzeig"
 
     def fetch(self) -> List[Film]:
-        from utils import fetch_soup
-
         urls: List[str] = []
         env = os.getenv("ZUMZEIG_CARTELERA_URL")
         if env:
@@ -41,6 +42,7 @@ class ZumzeigScraper(BaseScraper):
                 if films:
                     for f in films:
                         f.shows.sort(key=lambda s: s.datetime)
+                    _read_upcoming_versions(films, base)
                     logger.info(
                         "Zumzeig: %s películas con sesiones (fuente %s)",
                         len(films),
@@ -70,13 +72,39 @@ class ZumzeigScraper(BaseScraper):
         return []
 
 
+def _detail_language(soup) -> str | None:
+    for element in soup.select(".rowcontent p"):
+        label, _, value = element.get_text(" ", strip=True).partition(":")
+        if label.casefold().strip() in {"versió", "versión"}:
+            return screening_language(value)
+    return None
+
+
+def _read_upcoming_versions(films: List[Film], base: str) -> None:
+    today = datetime.now(ZoneInfo("Europe/Madrid")).date()
+    start = today.strftime("%Y%m%d")
+    end = (today + timedelta(days=6)).strftime("%Y%m%d")
+    for film in films:
+        if urlsplit(film.url).netloc != urlsplit(base).netloc:
+            continue
+        if not any(start <= show.datetime[:8] <= end and not show.language for show in film.shows):
+            continue
+        try:
+            language = _detail_language(fetch_soup(film.url, timeout=5, retries=1))
+        except Exception as exc:
+            logger.debug("Zumzeig: no se pudo leer la versión de %s: %s", film.url, exc)
+            continue
+        for show in film.shows:
+            show.language = show.language or language
+
+
 def _parse_calendar(soup, base_url: str) -> List[Film]:
     """
     Tabla calendario: td[rel=YYYY-MM-DD] y a.sessio con .hora / .film.
     Enlaces: /es/cine/films/… o /cinema/films/…
     """
     by_url: Dict[str, Film] = {}
-    seen_show: Dict[str, set[str]] = {}
+    seen_show: Dict[str, set[tuple[str, str | None]]] = {}
 
     for td in soup.select("td[rel]"):
         rel = (td.get("rel") or "").strip()
@@ -98,16 +126,17 @@ def _parse_calendar(soup, base_url: str) -> List[Film]:
                 continue
             tm = f"{int(m.group(1)):02d}:{m.group(2)}"
             title = film_el.get_text(" ", strip=True)
+            title, language = split_screening_version(title)
             if not title or len(title) < 2:
                 continue
             url = href if href.startswith("http") else urljoin(base_url, href)
             dt_s = f"{y:04d}{month:02d}{day:02d} {tm}"
             if url not in seen_show:
                 seen_show[url] = set()
-            if dt_s in seen_show[url]:
+            if (dt_s, language) in seen_show[url]:
                 continue
-            seen_show[url].add(dt_s)
-            show = Show(datetime=dt_s)
+            seen_show[url].add((dt_s, language))
+            show = Show(datetime=dt_s, language=language)
             if url not in by_url:
                 by_url[url] = Film(
                     cinema="Zumzeig",

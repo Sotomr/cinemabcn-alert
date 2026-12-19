@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 import requests
 from bs4 import BeautifulSoup
 from models import Film, Show
+from utils import screening_language, split_screening_version
 
 from .base import BaseScraper
 
@@ -18,7 +19,6 @@ MONTHS = "enero febrero marzo abril mayo junio julio agosto septiembre octubre n
 WEEKDAYS = "lunes martes miércoles jueves viernes sábado domingo".split()
 DAY = re.compile(r"([a-záéíóú]+), (\d{1,2}) de ([a-z]+)(?: de (\d{4}))?", re.I)
 ROW = re.compile(r"(\d{2}):(\d{2})\s*·\s*")
-VERSIONS = {"vo": "VO", "vose": "VOSE", "vosc": "VOSC", "doblada": "Doblada"}
 
 
 class GironaScraper(BaseScraper):
@@ -65,7 +65,7 @@ class GironaScraper(BaseScraper):
                 if not link or not time_match:
                     continue
                 href = str(link["href"])
-                title = link.get_text(" ", strip=True)
+                title, title_language = split_screening_version(link.get_text(" ", strip=True))
                 if not title or not re.fullmatch(r"/barcelona/pelicula/[a-z0-9-]+", href):
                     continue
                 try:
@@ -74,7 +74,9 @@ class GironaScraper(BaseScraper):
                 except ValueError:
                     continue
                 suffix = "".join(str(part) for part in link.next_siblings).strip()
-                version = VERSIONS.get(suffix.strip("()").casefold())
+                raw_version = suffix.strip("() ").upper()
+                version = (raw_version if raw_version in {"CASTELLÀ", "CATALÀ"}
+                           else screening_language(raw_version)) or title_language
                 key = href, stamp, version
                 if key not in seen:
                     seen.add(key)

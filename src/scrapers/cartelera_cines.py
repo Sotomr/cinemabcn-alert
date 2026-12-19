@@ -93,8 +93,6 @@ class CarteleraCinesScraper(BaseScraper):
                     or venue.get("slug") != self.venue_slug or not isinstance(venue.get("sesiones"), list)):
                 continue
             unique: dict[tuple[str, str | None, str | None], Show] = {}
-            links: set[str] = set()
-            count = 0
             for row in venue["sesiones"]:
                 if not isinstance(row, dict):
                     continue
@@ -106,14 +104,15 @@ class CarteleraCinesScraper(BaseScraper):
                     continue
                 language, room = _text(row.get("version")), _text(row.get("sala"))
                 stamp = dt.replace(tzinfo=MADRID).isoformat()
-                unique[(stamp, room, language)] = Show(stamp, room=room, language=language)
-                count += 1
-                if link := _https(row.get("urlticket")):
-                    links.add(link)
+                key = (stamp, room, language)
+                ticket_url = _https(row.get("urlticket"))
+                if key not in unique:
+                    unique[key] = Show(stamp, room=room, language=language, ticket_url=ticket_url)
+                elif not unique[key].ticket_url:
+                    unique[key].ticket_url = ticket_url
             if unique:
-                # A session-specific ticket URL is only unambiguous when there is one show.
-                url = next(iter(links)) if count == 1 and links else self.url
                 shows = sorted(unique.values(), key=lambda show: show.datetime)
+                url = (shows[0].ticket_url if len(shows) == 1 else None) or self.url
                 film = Film(self.cinema_name, title, url, SOURCE, shows)
                 # The local release date may not be the original production year.
                 # Preserve it only as a fallback search hint, never as IMDb authority.

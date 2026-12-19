@@ -1,4 +1,6 @@
 from datetime import datetime
+from html.parser import HTMLParser
+from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
 
 from models import Film, Show
@@ -91,3 +93,59 @@ def test_groups_title_across_venues_without_combining_known_remakes():
     guide = build_guide([a,new,old], {}, ["Verdi","Balmes"], at(10))
     assert len(guide["films"]) == 3
     assert {film["imdb_id"] for film in guide["films"]} == {None,"tt1234567","tt7654321"}
+
+
+def test_session_cap_keeps_a_cinema_with_only_late_sessions():
+    rating = '★ 8.0 TMDb <a href="https://www.imdb.com/title/tt1234567/">fitxa IMDb</a>'
+    a = make("Mostra", *(f"20261210 18:{minute:02}" for minute in range(13)), rating=rating)
+    b = make("Mostra", "20261212 20:00", cinema="Balmes", rating=rating, url="https://example.com/balmes")
+    guide = build_guide([a, b], {}, ["Verdi", "Balmes"], at(10))
+    for cap, omitted in [(12, 2), (1, 12)]:
+        message = "\n".join(telegram_guide(guide, max_sessions_per_film=cap))
+        assert f"+{omitted} sessions" in message
+        assert '<a href="https://example.com/balmes">Balmes</a>' in message
+        assert "20:00" in message and "18:00" in message
+
+
+class MessageHTML(HTMLParser):
+    def __init__(self, value):
+        super().__init__()
+        self.tags = []
+        self.links = []
+        self.feed(value)
+        assert not self.tags
+
+    def handle_starttag(self, tag, attrs):
+        self.tags.append(tag)
+        if tag == "a":
+            self.links.append(dict(attrs)["href"])
+
+    def handle_endtag(self, tag):
+        assert self.tags.pop() == tag
+
+
+def test_oversized_rows_keep_bounded_balanced_chunks_with_content():
+    title = '<"&🎬' * 300
+    huge_url = "https://oversized.example/" + "&" * 4100
+    a = make(title, "20261210 18:00", cinema="<Zur & Co>", url=huge_url)
+    films = [a] + [
+        make(f"{index} {title}", "20261210 20:00", url="https://example.com/" + "a" * 850)
+        for index in range(6)
+    ]
+    parts = telegram_guide(build_guide(films, {}, ["<Zur & Co>", "Verdi"], at(10)), top=7)
+    assert len(parts) > 1
+    for part in parts:
+        assert len(part.encode("utf-16-le")) // 2 <= 4096
+        assert part.partition("\n\n")[2].strip()
+        assert all("oversized.example" not in link for link in MessageHTML(part).links)
+    assert "&lt;Zur &amp; Co&gt; · 18:00" in "".join(parts)
+
+
+def test_telegram_film_title_links_to_first_session_day_when_configured():
+    guide = build_guide([make("Una / altra & més", "20261211 21:00")], {}, ["Verdi"], at(10))
+    base = "https://guide.example/cinema?view=week&q=old#films"
+    links = MessageHTML(telegram_guide(guide, web_guide_url=base)[0]).links
+    deep_link = urlsplit(links[0])
+    assert parse_qs(deep_link.query) == {"view": ["week"], "dia": ["2026-12-11"], "q": ["Una / altra & més"]}
+    assert deep_link.fragment == "films"
+    assert MessageHTML(telegram_guide(guide)[0]).links == ["https://example.com/film"]

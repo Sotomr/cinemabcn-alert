@@ -10,6 +10,7 @@ from urllib.parse import urljoin, urlsplit
 from typing import Any, Dict, List, Optional
 
 from models import Film, Show
+from utils import screening_language, split_screening_version
 
 from .base import BaseScraper
 
@@ -43,7 +44,7 @@ def _find_balmes_shop(shops: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     return None
 
 
-def _perf_to_show(perf: Dict[str, Any]) -> Optional[Show]:
+def _perf_to_show(perf: Dict[str, Any], language: str | None = None) -> Optional[Show]:
     raw = (perf.get("time") or "").strip()
     if len(raw) < 14 or not raw.isdigit():
         return None
@@ -51,7 +52,8 @@ def _perf_to_show(perf: Dict[str, Any]) -> Optional[Show]:
         dt = datetime.strptime(raw[:14], "%Y%m%d%H%M%S")
     except ValueError:
         return None
-    return Show(datetime=dt.strftime("%Y%m%d %H:%M"), room=perf.get("hall_name"))
+    version = screening_language(str(perf.get("version") or "")) or language
+    return Show(datetime=dt.strftime("%Y%m%d %H:%M"), room=perf.get("hall_name"), language=version)
 
 
 def _film_url_for_event(ev: Dict[str, Any], base: str) -> str:
@@ -99,10 +101,12 @@ def _parse_screening_json_ld(html: str, base: str) -> list[Film]:
                 else:
                     if dt.tzinfo:
                         dt = dt.astimezone(ZoneInfo("Europe/Madrid"))
+                    _, language = split_screening_version(str(node.get("name") or title))
+                    title, title_language = split_screening_version(str(title))
                     films.append(Film(
-                        "Mooby Balmes", str(title),
+                        "Mooby Balmes", title,
                         _event_source_url(node.get("url"), base), "mooby-screening-jsonld",
-                        [Show(dt.strftime("%Y%m%d %H:%M"))],
+                        [Show(dt.strftime("%Y%m%d %H:%M"), language=language or title_language)],
                     ))
         for key in ("@graph", "subEvent", "itemListElement", "item"):
             if key in node:
@@ -141,11 +145,12 @@ class MoobyBalmesScraper(BaseScraper):
             if not isinstance(ev, dict):
                 continue
             title = (ev.get("locale_title") or ev.get("name") or "").strip()
+            title, language = split_screening_version(title)
             if not title:
                 continue
             shows = [
                 s for row in (ev.get("performances") or [])
-                if isinstance(row, dict) and (s := _perf_to_show(row))
+                if isinstance(row, dict) and (s := _perf_to_show(row, language))
             ]
             if not shows:
                 continue

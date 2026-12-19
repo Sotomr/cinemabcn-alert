@@ -7,11 +7,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Butaca BCN · Cartellera dels propers set dies</title>
   <meta name="description" content="Les millors pel·lícules i els horaris verificats dels cinemes de Barcelona, dia a dia.">
-  <link rel="manifest" href="./galeria-manifest.webmanifest">
+  <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./galeria-style.css">
-  <script type="module" src="./galeria2-app.mjs"></script>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
 </head>
 <body>
   <a class="skip" href="#guide">Ves a la cartellera</a>
@@ -56,6 +56,13 @@
         <div class="filterrow">
           <label for="cinema">Cinema</label>
           <select id="cinema"><option value="">Tots els cinemes</option></select>
+        </div>
+        <div class="filterrow">
+          <label for="order">Ordre</label>
+          <select id="order">
+            <option value="">Millor nota</option>
+            <option value="aviat">Comença aviat</option>
+          </select>
         </div>
       </div>
     </div>

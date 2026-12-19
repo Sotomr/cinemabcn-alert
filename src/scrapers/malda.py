@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
 from models import Film, Show
+from utils import screening_language, split_screening_version
 
 from .base import BaseScraper
 
@@ -70,13 +71,15 @@ def _resolve_show_date(dom: int, weekday_py: int, ref: date) -> Optional[date]:
     return min(candidates, key=lambda x: abs((x - ref).days))
 
 
-def _parse_malda_sessions(text: str, ref: date) -> List[Show]:
+def _parse_malda_sessions(text: str, ref: date, language: str | None = None) -> List[Show]:
     """Parsea bloque SESIONES con líneas tipo 'Sá 21' y '12:00h'."""
     shows: List[Show] = []
     low = text
     idx = low.upper().find("SESIONES")
     if idx < 0:
         return shows
+    for version_field in re.findall(r"^Versi[oó]\s*:\s*(.+)$", text[:idx], re.I | re.M):
+        language = screening_language(version_field) or language
     block = low[idx + len("SESIONES") :]
     for stop in ("TRAILER", "COMPRAR", "ENTRADAS"):
         p = block.upper().find(stop)
@@ -94,14 +97,15 @@ def _parse_malda_sessions(text: str, ref: date) -> List[Show]:
         if m_d and i + 1 < len(lines):
             wd = _norm_dow(m_d.group(1))
             dom = int(m_d.group(2))
-            m_t = re.match(r"^(\d{1,2}):(\d{2})h\s*$", lines[i + 1], re.I)
+            clock, version = split_screening_version(lines[i + 1])
+            m_t = re.fullmatch(r"(\d{1,2}):(\d{2})h", clock, re.I)
             if wd is not None and m_t:
                 sd = _resolve_show_date(dom, wd, ref)
                 if sd:
                     hh = m_t.group(1).zfill(2)
                     mm = m_t.group(2)
                     dt_s = f"{sd.strftime('%Y%m%d')} {hh}:{mm}"
-                    shows.append(Show(datetime=dt_s))
+                    shows.append(Show(datetime=dt_s, language=version or language))
                 i += 2
                 continue
         i += 1
@@ -148,9 +152,10 @@ class MaldaScraper(BaseScraper):
                     else url.rstrip("/").split("/")[-1]
                 )
                 title = unescape(re.sub(r"<[^>]+>", "", title)).strip()
+                title, language = split_screening_version(title)
                 body = psoup.select_one(".entry-content") or psoup.select_one("article")
                 text = body.get_text("\n", strip=True) if body else ""
-                shows = _parse_malda_sessions(text, ref_date)
+                shows = _parse_malda_sessions(text, ref_date, language)
                 films.append(
                     Film(
                         cinema=self.cinema_name,

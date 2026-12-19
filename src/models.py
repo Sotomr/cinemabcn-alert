@@ -9,13 +9,20 @@ class Show:
     datetime: str
     room: Optional[str] = None
     language: Optional[str] = None
+    ticket_url: str | None = None
+    projection_format: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        data = {
             "datetime": self.datetime,
             "room": self.room,
             "language": self.language,
         }
+        if self.ticket_url is not None:
+            data["ticket_url"] = self.ticket_url
+        if self.projection_format is not None:
+            data["projection_format"] = self.projection_format
+        return data
 
     @staticmethod
     def from_dict(d: dict[str, Any]) -> "Show":
@@ -23,6 +30,8 @@ class Show:
             datetime=d["datetime"],
             room=d.get("room"),
             language=d.get("language"),
+            ticket_url=d.get("ticket_url"),
+            projection_format=d.get("projection_format"),
         )
 
 
@@ -36,6 +45,7 @@ class Film:
     labels: List[str] = field(default_factory=list)
     # Nota corta p. ej. "★ 7.4 TMDb" (opcional, desde API)
     rating: Optional[str] = None
+    imdb_id: Optional[str] = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -46,6 +56,7 @@ class Film:
             "shows": [s.to_dict() for s in self.shows],
             "labels": list(self.labels),
             "rating": self.rating,
+            "imdb_id": self.imdb_id,
         }
 
     @staticmethod
@@ -59,6 +70,7 @@ class Film:
             shows=[Show.from_dict(s) for s in shows_raw],
             labels=list(d.get("labels") or []),
             rating=d.get("rating"),
+            imdb_id=d.get("imdb_id"),
         )
 
 

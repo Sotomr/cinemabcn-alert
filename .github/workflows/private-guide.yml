@@ -1,0 +1,235 @@
+name: Actualitzar la web privada de Butaca BCN
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/private-guide.yml', 'scripts/snapshot_resilience.py', 'scripts/espai_texas_official.py']
+  schedule:
+    - cron: '15 8 * * *'
+      timezone: Europe/Madrid
+    - cron: '35 15 * * *'
+      timezone: Europe/Madrid
+    # Backstops for delayed/dropped cron deliveries; the slot check avoids extra scrapes.
+    - cron: '7 9 * * *'
+      timezone: Europe/Madrid
+    - cron: '17 16 * * *'
+      timezone: Europe/Madrid
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PRIVATE_GUIDE_REPO: Sotomr/butaca-bcn-guide
+  # The generator is deployed separately from the publication controls at github.sha.
+  GENERATOR_REF: a195dc646385f2ef9510d04fc100db7a4a673891
+
+concurrency:
+  group: butaca-private-guide
+  cancel-in-progress: false
+
+jobs:
+  guide:
+    if: github.repository == 'Sotomr/cinemabcn-alert' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Comprovar que la destinació continua sent privada
+        env:
+          GH_TOKEN: ${{ secrets.BUTACA_GUIDE_WRITE_TOKEN }}
+        run: test "$(gh api "repos/$PRIVATE_GUIDE_REPO" --jq .private)" = true
+
+      - name: Obtenir els controls de publicació de la revisió desplegada
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ github.sha }}
+          path: publisher-tools
+          sparse-checkout: |
+            scripts/snapshot_resilience.py
+            scripts/espai_texas_official.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Comprovar la cobertura prioritària de la franja
+        id: slot
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ secrets.BUTACA_GUIDE_WRITE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          previous=$(mktemp)
+          trap 'rm -f "$previous"' EXIT
+          if ! gh release view current-guide --repo "$PRIVATE_GUIDE_REPO" --json body --jq .body > "$previous" 2>/dev/null; then
+            rm -f "$previous"
+          fi
+          python3 publisher-tools/scripts/snapshot_resilience.py --slot --previous-release "$previous"
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        if: steps.slot.outputs.needed != 'false'
+        with:
+          repository: Sotomr/cinemabcn-alert
+          ref: ${{ env.GENERATOR_REF }}
+          path: generator
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        if: steps.slot.outputs.needed != 'false'
+        with:
+          python-version: '3.12'
+
+      - name: Instal·lar dependències i verificar la interfície del generador
+        if: steps.slot.outputs.needed != 'false'
+        shell: bash
+        run: |
+          if ! python -m pip install -q -r generator/requirements.txt; then
+            echo "::error::No s’han pogut instal·lar les dependències del generador."
+            exit 1
+          fi
+          python publisher-tools/scripts/snapshot_resilience.py --check-generator generator/src/main.py
+
+      - name: Determinar la data de la memòria cau d’IMDb
+        id: imdb-date
+        if: steps.slot.outputs.needed != 'false'
+        run: echo "date=$(TZ=Europe/Madrid date +%F)" >> "$GITHUB_OUTPUT"
+
+      - name: Recuperar les dades oficials d’IMDb
+        id: imdb-cache
+        if: steps.slot.outputs.needed != 'false'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ runner.temp }}/imdb
+          key: butaca-imdb-v1-${{ steps.imdb-date.outputs.date }}
+
+      - name: Preparar les dades oficials d’IMDb
+        id: imdb-data
+        if: steps.slot.outputs.needed != 'false'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/imdb"
+          download() {
+            local name="$1" file="$RUNNER_TEMP/imdb/$1.tsv.gz" started="$SECONDS" status=cached
+            if [[ ! -s "$file" ]]; then
+              if curl --fail --silent --retry 1 --max-time 150 \
+                "https://datasets.imdbws.com/$name.tsv.gz" -o "$file.part" && [[ -s "$file.part" ]]; then
+                mv "$file.part" "$file"
+                status=downloaded
+              else
+                local bytes=0
+                if [[ -f "$file.part" ]]; then bytes=$(wc -c < "$file.part"); fi
+                rm -f "$file.part" "$file"
+                printf '::warning::IMDb %s: failed, %d bytes, %ds\n' "$name" "$bytes" "$((SECONDS - started))"
+                return 1
+              fi
+            fi
+            printf 'IMDb %s: %s, %d bytes, %ds\n' "$name" "$status" "$(wc -c < "$file")" "$((SECONDS - started))"
+          }
+          download title.ratings & p1=$!
+          download title.basics & p2=$!
+          download title.akas & p3=$!
+          complete=true
+          for download_pid in "$p1" "$p2" "$p3"; do
+            if ! wait "$download_pid"; then complete=false; fi
+          done
+          echo "complete=$complete" >> "$GITHUB_OUTPUT"
+          if [[ "$complete" == false ]]; then
+            echo "::warning::Importació IMDb incompleta; publiquem els horaris disponibles."
+          fi
+
+      - name: Desar el conjunt complet d’IMDb a la memòria cau
+        if: steps.imdb-data.outputs.complete == 'true' && steps.imdb-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ runner.temp }}/imdb
+          key: butaca-imdb-v1-${{ steps.imdb-date.outputs.date }}
+
+      - name: Generar els pròxims set dies amb Python
+        if: steps.slot.outputs.needed != 'false'
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          TMDB_MAX_FILMS: '120'
+          SKIP_TELEGRAM: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          log=$(mktemp)
+          trap 'rm -f "$log"' EXIT
+          started=$SECONDS
+          status=0
+          python generator/src/main.py --ratings-data "$RUNNER_TEMP/imdb" --output "$RUNNER_TEMP/butaca" > "$log" 2>&1 || status=$?
+          python publisher-tools/scripts/snapshot_resilience.py --generator-log "$log"
+          echo "Execució del generador: codi $status, $((SECONDS - started)) s." | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ "$status" != 0 ]]; then
+            echo "::error::Ha fallat el generador de cartellera; es conserva la guia anterior."
+            exit 1
+          fi
+          python publisher-tools/scripts/snapshot_resilience.py --check-guide "$RUNNER_TEMP/butaca/guide.json"
+
+      - name: Afegir els horaris de l’Espai Texas des de la seva cartellera oficial
+        if: steps.slot.outputs.needed != 'false'
+        shell: bash
+        run: |
+          started=$SECONDS
+          if timeout 70 python publisher-tools/scripts/espai_texas_official.py --guide "$RUNNER_TEMP/butaca/guide.json" >/dev/null 2>&1; then
+            echo "Consulta de l’Espai Texas completada en $((SECONDS - started)) s." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Horaris de l’Espai Texas sense verificar (codi $?, $((SECONDS - started)) s)."
+          fi
+
+      - name: Verificar la cobertura i recuperar sessions de consultes fallides
+        if: steps.slot.outputs.needed != 'false'
+        env:
+          GH_TOKEN: ${{ secrets.BUTACA_GUIDE_WRITE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          previous=$(mktemp)
+          trap 'rm -f "$previous"' EXIT
+          if ! gh release view current-guide --repo "$PRIVATE_GUIDE_REPO" --json body --jq .body > "$previous" 2>/dev/null; then
+            rm -f "$previous"
+            echo "::warning::No hi ha una còpia anterior accessible."
+          fi
+          python publisher-tools/scripts/snapshot_resilience.py --guide "$RUNNER_TEMP/butaca/guide.json" --previous-release "$previous"
+
+      - name: Desar l’última guia al repositori privat
+        if: steps.slot.outputs.needed != 'false'
+        env:
+          GH_TOKEN: ${{ secrets.BUTACA_GUIDE_WRITE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$PRIVATE_GUIDE_REPO" --jq .private)" = true
+          tag=current-guide
+          new="guide-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
+          file="$RUNNER_TEMP/butaca/$new"
+          cp "$RUNNER_TEMP/butaca/guide.json" "$file"
+          if ! gh release view "$tag" --repo "$PRIVATE_GUIDE_REPO" >/dev/null 2>&1; then
+            gh release create "$tag" --repo "$PRIVATE_GUIDE_REPO" --target main --title "Cartellera actual" --notes "Guia personal. Només es conserva l’últim fitxer." --latest=false
+          fi
+          gzip -n -c "$file" | base64 -w 0 > "$RUNNER_TEMP/butaca-guide.base64"
+          test "$(wc -c < "$RUNNER_TEMP/butaca-guide.base64")" -lt 60000
+          gh release upload "$tag" "$file" --repo "$PRIVATE_GUIDE_REPO"
+          gh release download "$tag" --repo "$PRIVATE_GUIDE_REPO" --pattern "$new" --output "$RUNNER_TEMP/verified-guide.json"
+          cmp "$file" "$RUNNER_TEMP/verified-guide.json"
+          # Keep only the current snapshot in private release metadata. This gives
+          # owner-private readers a small authenticated response without a binary redirect.
+          { echo 'BUTACA_PRIVATE_GUIDE_V1'; cat "$RUNNER_TEMP/butaca-guide.base64"; } > "$RUNNER_TEMP/butaca-release-body"
+          gh release edit "$tag" --repo "$PRIVATE_GUIDE_REPO" --notes-file "$RUNNER_TEMP/butaca-release-body" >/dev/null
+          gh release view "$tag" --repo "$PRIVATE_GUIDE_REPO" --json body --jq .body \
+            | tail -n +2 | base64 -d | gzip -dc > "$RUNNER_TEMP/butaca-verified-metadata.json"
+          cmp "$file" "$RUNNER_TEMP/butaca-verified-metadata.json"
+          # Keep the preceding verified asset as well as today's snapshot.
+          gh release view "$tag" --repo "$PRIVATE_GUIDE_REPO" --json assets \
+            --jq '.assets | sort_by(.createdAt) | reverse | .[2:] | .[].name' \
+          | while IFS= read -r old; do
+              if [[ "$old" =~ ^guide-[0-9]+-[0-9]+\.json$ && "$old" != "$new" ]]; then
+                gh release delete-asset "$tag" "$old" --repo "$PRIVATE_GUIDE_REPO" --yes || echo "::warning::No s’ha retirat una còpia antiga."
+              fi
+            done
+          echo "Guia privada actualitzada i verificada." | tee -a "$GITHUB_STEP_SUMMARY"

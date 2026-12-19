@@ -14,8 +14,8 @@ import requests
 
 from imdb_identity import film_identity_hint, title_key
 from models import Film
-from ratings import imdb_id, set_tmdb_score
-from utils import DEFAULT_HEADERS, normalize_title
+from ratings import imdb_id, is_composite_programme, set_tmdb_score
+from utils import DEFAULT_HEADERS
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +53,10 @@ def sort_films_for_tmdb_priority(films: list[Film], tz_name: str) -> list[Film]:
     )
 
 # Nueva versión de caché si cambian criterios de confianza (evita notas viejas ★ 0.0)
-_CACHE_FILENAME = "tmdb_cache_v11.json"
+_CACHE_FILENAME = "tmdb_cache_v12.json"
+_MIN_VOTES = 10
+_PROJECTION = re.compile(r"\(\s*(?:proyecci[oó]n|projecci[oó])\b[^)]*\)", re.IGNORECASE)
+_SOURCE_YEAR = re.compile(r"[\[(](?:[^)\]]+,\s*)?((?:18|19|20)[0-9]{2})\s*[)\]]")
 
 
 def _int_env(name: str, default: int) -> int:
@@ -81,8 +84,6 @@ def _clean_title_for_search(title: str) -> str:
         r"\(Doblada ESP\)",
         r"\(Doblada Cat\)",
         r"\(En directo\)",
-        r"\(Proyección[^)]*\)",
-        r"\(proyección[^)]*\)",
     ):
         t = re.sub(pat, "", t, flags=re.IGNORECASE)
     t = re.sub(
@@ -91,7 +92,7 @@ def _clean_title_for_search(title: str) -> str:
         t,
         flags=re.IGNORECASE,
     )
-    t = re.sub(r"\s*\([^)]*\)", " ", t)
+    t = re.sub(r"\s*(?:\([^)]*\)|\[[^\]]*\])", " ", t)
     t = re.sub(r"\s+", " ", t).strip()
     if " - " in t and len(t) > 42:
         t = t.split(" - ")[0].strip()
@@ -110,7 +111,7 @@ def _clean_title_for_search(title: str) -> str:
         t,
         flags=re.IGNORECASE,
     ).strip()
-    return t[:120] if t else title[:120]
+    return t[:120]
 
 
 def _normalize_for_match(s: str) -> str:
@@ -119,6 +120,18 @@ def _normalize_for_match(s: str) -> str:
     s = re.sub(r"[^a-z0-9\s]", " ", s.lower())
     s = re.sub(r"\s+", " ", s).strip()
     return s
+
+
+def _search_titles(title: str) -> tuple[tuple[str, ...], int | None]:
+    # Phenomena lists the original title after the projection note.
+    main, *aliases = _PROJECTION.split(title, maxsplit=1)
+    year = _SOURCE_YEAR.search(main)
+    titles: dict[str, str] = {}
+    for raw in (main, *aliases):
+        clean = _clean_title_for_search(raw)
+        if len(clean) >= 2:
+            titles.setdefault(_normalize_for_match(clean), clean)
+    return tuple(titles.values()), int(year[1]) if year else None
 
 
 def score_tmdb_title_match(query_clean: str, result: dict) -> float:
@@ -153,75 +166,39 @@ def score_tmdb_title_match(query_clean: str, result: dict) -> float:
 
 
 def pick_best_tmdb_search_result(
-    query_clean: str, results: list[dict]
+    title: str, results: list[dict]
 ) -> Optional[dict]:
     """
     Elige el mejor candidato de la lista de resultados de /search/movie.
     Si la similitud es baja o el nombre es ambiguo, no asigna una película.
     """
-    if not results:
+    if is_composite_programme(title):
         return None
-    scored: list[tuple[float, float, dict]] = []
+    titles, year = _search_titles(title)
+    if not titles:
+        return None
+    scored: dict[int, tuple[float, int, dict]] = {}
     for r in results:
-        if not r.get("id"):
+        movie_id = r.get("id")
+        if not movie_id:
             continue
-        s = score_tmdb_title_match(query_clean, r)
-        pop = float(r.get("popularity") or 0.0)
-        scored.append((s, pop, r))
+        distance = 0
+        if year is not None:
+            if (distance := _release_distance(r, year)) is None:
+                continue
+        score = max(score_tmdb_title_match(query, r) for query in titles)
+        previous = scored.get(movie_id)
+        if previous is None or (-score, distance) < (-previous[0], previous[1]):
+            scored[movie_id] = (score, distance, r)
     if not scored:
         return None
-    scored.sort(key=lambda x: (-x[0], -x[1]))
-    best_s, _, best_r = scored[0]
+    ranked = sorted(scored.values(), key=lambda candidate: (-candidate[0], candidate[1]))
+    best_s, best_distance, best_r = ranked[0]
     if best_s < 0.80:
         return None
-    if len(scored) > 1 and best_s - scored[1][0] < 0.06:
+    if any(best_s - score < 0.06 and distance <= best_distance for score, distance, _ in ranked[1:]):
         return None
     return best_r
-
-
-def _search_query_variants(clean: str) -> list[str]:
-    """Variantes para cuando el título en cartelera no coincide con el de TMDb."""
-    out: list[str] = []
-    if clean and len(clean) >= 2:
-        out.append(clean.strip())
-    for sep in (" — ", " – ", " - "):
-        if sep in clean:
-            head = clean.split(sep)[0].strip()
-            if len(head) >= 3:
-                out.append(head)
-    stripped = re.sub(
-        r"^(el|la|los|las|les|els|un|una|uns|unes|l\'|ll\')\s+",
-        "",
-        clean.strip(),
-        flags=re.IGNORECASE,
-    ).strip()
-    if stripped != clean.strip() and len(stripped) >= 3:
-        out.append(stripped)
-    # Catalan: "L'arquitecte" vs ficha "El arquitecto" / "The Architect"
-    if re.match(r"^l['\u2019]", clean.strip(), re.I):
-        tail = re.sub(r"^l['\u2019]\s*", "", clean.strip(), count=1, flags=re.I).strip()
-        if len(tail) >= 3:
-            out.append(tail)
-    seen: set[str] = set()
-    uniq: list[str] = []
-    for x in out:
-        k = x.casefold()
-        if k not in seen:
-            seen.add(k)
-            uniq.append(x)
-    return uniq[:5]
-
-
-def _merge_tmdb_results(pool: dict[int, dict], results: list[dict]) -> None:
-    for r in results:
-        mid = r.get("id")
-        if mid is None:
-            continue
-        mid = int(mid)
-        pop = float(r.get("popularity") or 0.0)
-        prev = pool.get(mid)
-        if prev is None or pop > float(prev.get("popularity") or 0.0):
-            pool[mid] = r
 
 
 TMDB_SEARCH = "https://api.themoviedb.org/3/search/movie"
@@ -251,33 +228,53 @@ def _save_cache(path: Path, cache: Dict[str, dict]) -> None:
 def _search_movie(
     api_key: str, title: str, *, release_year: int | None = None, delay_s: float = 0.12
 ) -> Optional[dict]:
-    clean = _clean_title_for_search(title)
-    key = title_key(clean)
-    if len(key) < 4 and not release_year:
+    if is_composite_programme(title):
         return None
-    pool: dict[int, dict] = {}
-    for language in ("es-ES", "en-US", "ca-ES"):
-        params = dict(api_key=api_key, query=clean, language=language, region="ES", include_adult="false")
-        if release_year:
-            params["primary_release_year"] = release_year
-        response = requests.get(TMDB_SEARCH, params=params, headers=DEFAULT_HEADERS, timeout=20)
-        response.raise_for_status()
-        data = response.json()
-        # If not all results were checked, we cannot assert exact uniqueness.
-        if (data.get("total_pages") or 0) > 1:
-            return None
-        for match in data.get("results") or ():
-            if not match.get("id"):
-                continue
-            if release_year and str(match.get("release_date") or "")[:4] != str(release_year):
-                continue
-            if key and key in {title_key(match.get(field) or "") for field in ("title", "original_title")}:
-                pool[match["id"]] = match
-        if len(pool) > 1:
-            return None
-        if delay_s:
-            time.sleep(delay_s)
-    return next(iter(pool.values())) if pool else None
+    queries, source_year = _search_titles(title)
+    year = release_year or source_year
+    keys = {key for query in queries if (key := title_key(query)) and (year or len(key) >= 4)}
+    if not keys:
+        return None
+    pool: dict[int, tuple[int, dict]] = {}
+    for query in queries:
+        for language in ("es-ES", "en-US", "ca-ES"):
+            params = dict(api_key=api_key, query=query, language=language, region="ES", include_adult="false")
+            response = requests.get(TMDB_SEARCH, params=params, headers=DEFAULT_HEADERS, timeout=20)
+            response.raise_for_status()
+            data = response.json()
+            # A truncated unqualified search cannot establish a unique work.
+            if (data.get("total_pages") or 0) > 1:
+                if not year:
+                    return None
+                params["primary_release_year"] = year
+                response = requests.get(TMDB_SEARCH, params=params, headers=DEFAULT_HEADERS, timeout=20)
+                response.raise_for_status()
+                data = response.json()
+                if (data.get("total_pages") or 0) > 1:
+                    return None
+            for match in data.get("results") or ():
+                movie_id = match.get("id")
+                names = {title_key(match.get(field) or "") for field in ("title", "original_title")}
+                if not movie_id or not keys & names:
+                    continue
+                distance = _release_distance(match, year)
+                if distance is not None and (movie_id not in pool or distance < pool[movie_id][0]):
+                    pool[movie_id] = (distance, match)
+            if delay_s:
+                time.sleep(delay_s)
+    candidates = sorted(pool.values(), key=lambda entry: entry[0])
+    if not candidates or (len(candidates) > 1 and candidates[0][0] == candidates[1][0]):
+        return None
+    return candidates[0][1]
+
+
+def _release_distance(movie: dict, year: int | None) -> int | None:
+    if year is None:
+        return 0
+    release = re.match(r"[0-9]{4}(?=-|$)", movie.get("release_date") or "")
+    if release and (distance := abs(year - int(release[0]))) <= 1:
+        return distance
+    return None
 
 
 def _find_movie(api_key: str, identity: str) -> Optional[dict]:
@@ -360,7 +357,7 @@ def enrich_films_with_ratings(
         logger.info("TMDB_API_KEY no definida: sense dades TMDb.")
         return
 
-    mv = min_votes if min_votes is not None else _int_env("TMDB_MIN_VOTES", 1)
+    mv = max(_MIN_VOTES, min_votes if min_votes is not None else _int_env("TMDB_MIN_VOTES", _MIN_VOTES))
 
     path = _cache_path(data_dir)
     try:
@@ -372,14 +369,18 @@ def enrich_films_with_ratings(
     attempts = 0
     dirty = False
     for film in sorted(films, key=lambda movie: not bool(imdb_id(movie))):
+        if is_composite_programme(film.title):
+            continue
         expected = imdb_id(film)
         _, release_year = film_identity_hint(film)
+        queries, source_year = _search_titles(film.title)
+        release_year = release_year or source_year
         directors = {title_key(n) for n in getattr(film, "_source_directors", ()) if title_key(n)}
         local_year = getattr(film, "_source_release_year", None) if directors else None
         if not expected and getattr(film, "_imdb_identity_ambiguous", False) and not directors:
             continue
         key = f"id:{expected}" if expected else (
-            f"title:{title_key(_clean_title_for_search(film.title))}:{release_year or local_year or ''}"
+            f"title:{'|'.join(map(title_key, queries))}:{release_year or local_year or ''}"
             f":{','.join(sorted(directors))}"
         )
         stored = cache.get(key)
@@ -411,7 +412,7 @@ def enrich_films_with_ratings(
                     cache[key] = {}
                     dirty = True
                     continue
-                if not expected and release_year and str(detail.get("release_date") or "")[:4] != str(release_year):
+                if not expected and release_year and _release_distance(detail, release_year) is None:
                     continue
                 if not expected and directors:
                     crew = (detail.get("credits") or {}).get("crew") or []

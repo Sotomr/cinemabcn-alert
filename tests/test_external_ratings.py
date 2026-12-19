@@ -2,6 +2,8 @@ import gzip
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from models import Film
@@ -166,7 +168,10 @@ def test_tmdb_api_lookup_by_imdb_rejects_mismatched_external_id_and_keeps_good_v
     assert len(calls) == 4
 
 
-def test_daily_generator_emits_imdb_scores_and_trusted_artwork_without_tmdb_votes(tmp_path, monkeypatch):
+@pytest.mark.parametrize("private_refresh", [False, True])
+def test_daily_generator_preserves_artwork_and_emits_both_scores_for_private_refresh(
+    tmp_path, monkeypatch, private_refresh,
+):
     from datetime import datetime
     from types import SimpleNamespace
     from zoneinfo import ZoneInfo
@@ -202,14 +207,22 @@ def test_daily_generator_emits_imdb_scores_and_trusted_artwork_without_tmdb_vote
     ))
     monkeypatch.setattr(tmdb_ratings,"_find_movie",lookup)
     monkeypatch.setattr(tmdb_ratings,"_movie_detail",lambda *args:details)
-    monkeypatch.setattr(sys,"argv",["main.py","--output",str(tmp_path/"out")])
+    args = ["main.py", "--output", str(tmp_path / "out")]
+    if private_refresh:
+        args.extend(["--ratings-data", str(tmp_path)])
+    monkeypatch.setattr(sys, "argv", args)
     assert main.main()==0
     guide=json.loads((tmp_path/"out/guide.json").read_text())
     first,second=guide["films"]
     assert guide["start"][:10]==day.isoformat()
-    assert first["scores"]=={"imdb":7.6} and first["score"]==7.6
-    assert first["weights"]=={}
-    assert first["source_count"]==1 and first["source"]=="Només IMDb"
+    if private_refresh:
+        assert first["scores"] == {"imdb": 7.6, "tmdb": 8.6} and first["score"] == 7.9
+        assert first["weights"] == {"imdb": 0.7, "tmdb": 0.3}
+        assert first["source_count"] == 2 and first["source"] == "IMDb 70% + TMDb 30%"
+    else:
+        assert first["scores"] == {"imdb": 7.6} and first["score"] == 7.6
+        assert first["weights"] == {}
+        assert first["source_count"] == 1 and first["source"] == "Només IMDb"
     assert first["poster_path"]=="/OfficialMoviePoster.jpg"
     assert first["backdrop_path"]=="/OfficialMovieBackdrop.jpg"
     assert second["score"]==5.0 and second["source"]=="Només IMDb"

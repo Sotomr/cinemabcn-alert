@@ -1,3 +1,7 @@
+import './guide.js';
+
+const {snapshot, valid} = globalThis.ButacaGuide;
+const refreshInterval = 5 * 60_000;
 const tz = 'Europe/Madrid';
 const dayFormat = new Intl.DateTimeFormat('sv-SE', {timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'});
 const formatter = options => new Intl.DateTimeFormat('ca-ES', {timeZone:tz,...options});
@@ -137,7 +141,7 @@ export function moviesOn(films, key, cinema, now = new Date(), query='', days=nu
       if ((cinema&&s.cinema!==cinema)||!Number.isFinite(dt.valueOf())||(now!==null&&dt<now)) return false;
       const day=dayKey(dt);
       if ((key&&day!==key)||(!key&&days&&!days.has(day))) return false;
-      const k=JSON.stringify([s.cinema,dt.valueOf(),s.language??'',s.room??'']);
+      const k=JSON.stringify([s.cinema,dt.valueOf(),s.language??'',s.room??'',s.projection_format??'']);
       if(seen.has(k)) return false;
       seen.add(k);
       return true;
@@ -146,6 +150,34 @@ export function moviesOn(films, key, cinema, now = new Date(), query='', days=nu
   }).filter(film => film.sessions.length)
     .sort((a,b) => Number(rankingSource(b)==='imdb')-Number(rankingSource(a)==='imdb') ||
       (b.score??-1)-(a.score??-1) || a.title.localeCompare(b.title,'ca'));
+}
+export function soonestSessions(movies) {
+  return movies.flatMap(film => film.sessions.map(session => ({...film,sessions:[session]})))
+    .sort((a,b) => Date.parse(a.sessions[0].at)-Date.parse(b.sessions[0].at) ||
+      a.sessions[0].cinema.localeCompare(b.sessions[0].cinema,'ca'));
+}
+export function selectionFromURL(url, keys, cinemas) {
+  const params = new URL(url).searchParams;
+  const day = params.get('dia'), cinema = params.get('cinema') ?? '';
+  return {
+    day:keys.includes(day) ? day : '',
+    week:!keys.includes(day) && params.get('view') === 'week',
+    cinema:cinemas.find(name => titleNorm(name) === titleNorm(cinema)) ?? cinema,
+    query:params.get('q') ?? '',
+    order:params.get('ordre') === 'aviat' ? 'aviat' : ''
+  };
+}
+export function selectionURL(url, selection) {
+  const next = new URL(url);
+  for (const [param,value] of Object.entries({
+    dia:selection.day,cinema:selection.cinema,q:selection.query,ordre:selection.order
+  })) {
+    if (value && next.searchParams.get(param) !== value) next.searchParams.set(param,value);
+    if (!value && next.searchParams.has(param)) next.searchParams.delete(param);
+  }
+  if (selection.week) next.searchParams.set('view','week');
+  else if (next.searchParams.get('view') === 'week') next.searchParams.delete('view');
+  return next;
 }
 export function filmWeek(film, keys, now=new Date()) {
   return moviesOn([film],'','',now,'',keys)[0]?.sessions??[];
@@ -181,6 +213,14 @@ function rankCinema(name) {
   if (/balmes/i.test(name)) return 1;
   return 2;
 }
+export function priorityWarnings(cinemas, unavailable) {
+  return mandatory.flatMap(name => {
+    const sameCinema = venue => rankCinema(venue) === rankCinema(name);
+    return Object.keys(unavailable).some(sameCinema) ||
+      !Object.keys(cinemas).some(venue => sameCinema(venue) && cinemas[venue] > 0) ? [name] : [];
+  });
+}
+
 function boot() {
   const el = id => document.getElementById(id);
   const elem = (tag,text,className) => {
@@ -190,7 +230,11 @@ function boot() {
     return node;
   };
   const now = new Date(), today = dayKey(now), days = rollingDays(now);
-  let picked = today, pendingInstall;
+  const dayKeys = days.map(dayKey);
+  const worker = navigator.serviceWorker;
+  let selection = selectionFromURL(location.href,dayKeys,[]);
+  let pendingInstall, loading = false, lastRequest = -Infinity, shown;
+  const updateURL = () => history.replaceState(null,'',selectionURL(location.href,selection));
   const status = (message,warning=false) => {
     el('status').textContent=message;
     el('status').dataset.warning=String(warning);
@@ -201,7 +245,7 @@ function boot() {
   document.addEventListener('visibilitychange',checkDate);
   setInterval(checkDate,60_000);
   el('range').textContent = shortDate.formatRange(days[0],days[6])+' · Hora de Barcelona';
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(() => {});
+  const registration = worker?.register('./sw.js',{updateViaCache:'none'}).catch(() => null);
   window.addEventListener('beforeinstallprompt',event => {
     event.preventDefault();
     pendingInstall = event;
@@ -251,15 +295,22 @@ function boot() {
           const when=elem('time',time.format(new Date(session.at)));
           when.dateTime=session.at;
           const href=bookingLink(session.url);
-          if(href) {
+          const ticket = bookingLink(session.ticket_url);
+          if(href && href !== ticket) {
             const link=elem('a');
             link.href=href;
             link.setAttribute('aria-label','Fitxa de '+film.title+' al '+venue+' a les '+when.textContent);
             link.append(when);
             line.append(link);
           } else line.append(when);
-          const meta=[session.language,session.room].filter(Boolean).join(' · ');
+          const meta=[session.language,session.projection_format,session.room].filter(Boolean).join(' · ');
           if (meta) line.append(elem('span',meta,'meta'));
+          if (ticket) {
+            const link = elem('a','Entrades');
+            link.href = ticket;
+            link.setAttribute('aria-label','Entrades per a '+film.title+' al '+venue+' a les '+when.textContent);
+            line.append(link);
+          }
           times.append(line);
         }
         venueSection.append(times);
@@ -282,8 +333,7 @@ function boot() {
     detail.showModal();
   }
   function render(data) {
-    const {films,cinemas={},unavailable={}} = data??{};
-    if (!Array.isArray(films) || !Number.isFinite(Date.parse(data.as_of)) || !Number.isFinite(Date.parse(data.before))) throw new Error('Dades no vàlides');
+    const {films,cinemas={},unavailable={},coverage={}} = data;
     const uniqueFilms=consolidate(films);
     const before = dayKey(new Date(data.before));
     const since = dayKey(new Date(Number.isFinite(Date.parse(data.start))?data.start:data.as_of));
@@ -291,20 +341,40 @@ function boot() {
     for (const film of films) for (const session of (film.sessions??[])) if (session.cinema) entries.add(session.cinema);
     for (const name of mandatory) if (![...entries].some(n => rankCinema(n)===rankCinema(name))) entries.add(name);
     const names = [...entries].sort((a,b) => rankCinema(a)-rankCinema(b)||a.localeCompare(b,'ca'));
+    el('cinema').replaceChildren(new Option('Tots els cinemes',''));
+    el('venues').replaceChildren();
+    selection = selectionFromURL(location.href,dayKeys,names);
+    el('search').value = selection.query;
+    el('order').value = selection.order;
     for (const name of names) {
       const option = elem('option',name+(rankCinema(name)<2?' · prioritari':''));
       option.value=name;
       el('cinema').append(option);
       const count = cinemas[name];
+      const last = coverage[name]?.last_published_day;
       const message = unavailable[name] ? 'Horaris no verificats: '+unavailable[name] : Number.isInteger(count)&&count>0 ? count+' sessions verificades en l’actualització' : 'Cap horari confirmat';
-      el('venues').append(elem('li',name+' · '+message));
+      const published = /^\d{4}-\d{2}-\d{2}$/.test(last) ? ' · Fins al '+shortDate.format(dateKey(last)) : '';
+      el('venues').append(elem('li',name+' · '+message+published));
     }
+    el('cinema').value = names.includes(selection.cinema) ? selection.cinema : '';
     const availableDays=new Set(days.map(dayKey).filter(key=>key>=since&&key<before));
     const filmLookup=new Map(uniqueFilms.map((film,id)=>[id,film]));
     const allFilms=uniqueFilms.map((film,id)=>({...film,lookup:id}));
     const spotlight=featuredFilms(allFilms,today,now,availableDays);
     const coverDefault=el('cover-default'), coverFeature=el('cover-feature'), strip=el('featured-strip');
-    let activeFeature=0, coverRequest=0;
+    let activeFeature=0;
+    strip.replaceChildren();
+    strip.hidden=true;
+    coverFeature.removeAttribute('src');
+    coverFeature.hidden=true;
+    coverDefault.hidden=false;
+    el('front-title').textContent='En cartellera';
+    el('front-title').style.removeProperty('--title-scale');
+    el('feature-label').textContent='Barcelona · Cinema en pantalla gran';
+    el('open-programme').hidden=false;
+    const feature=el('open-feature');
+    feature.hidden=true;
+    feature.onclick=null;
     function selectFeature(index) {
       activeFeature=index;
       const film=spotlight[index], source=artworkUrl(film.backdrop_path,'backdrop'), request=++coverRequest;
@@ -357,22 +427,22 @@ function boot() {
       strip.hidden=spotlight.length<2;
       selectFeature(0);
       el('open-programme').hidden=true;
-      const feature=el('open-feature');
       feature.hidden=false;
-      feature.addEventListener('click',()=>openFilm(filmLookup.get(spotlight[activeFeature].lookup),availableDays));
+      feature.onclick=()=>openFilm(filmLookup.get(spotlight[activeFeature].lookup),availableDays);
     }
-    const cinemaLink=document.querySelector('.opening-nav a[href="#coverage"]');
-    cinemaLink?.addEventListener('click',()=>{el('coverage').open=true;});
     const show = () => {
+      const picked = selection.day || (selection.week ? '' : today);
       for (const child of el('days').children) child.setAttribute('aria-pressed',String(child.dataset.key===picked));
       el('selected').textContent=picked?upper(longDate.format(dateKey(picked))):'Pròxims set dies';
       el('films').replaceChildren();
       const covered = picked?availableDays.has(picked):availableDays.size>0;
       const cinema = el('cinema').value;
       const query=el('search').value.trim();
-      const matches = covered?moviesOn(allFilms,picked,cinema,new Date(),query,availableDays):[];
+      const movies = covered?moviesOn(allFilms,picked,cinema,new Date(),query,availableDays):[];
+      const matches = selection.order==='aviat' ? soonestSessions(movies) : movies;
       el('matches').textContent = matches.length
-        ? matches.length+(matches.length===1?' pel·lícula amb sessions publicades':' pel·lícules amb sessions publicades')
+        ? matches.length+(selection.order==='aviat' ? (matches.length===1?' sessió pendent':' sessions pendents')
+          : (matches.length===1?' pel·lícula amb sessions publicades':' pel·lícules amb sessions publicades'))
         : !covered ? 'L’última actualització no cobreix aquest dia.'
         : query ? 'Cap pel·lícula amb aquest títol i aquests filtres.'
         : unavailable[cinema] ? 'No hem pogut verificar els horaris d’aquest cinema.'
@@ -407,40 +477,85 @@ function boot() {
         el('films').append(card);
       }
     };
+    el('days').replaceChildren();
     for (const {key,day,today:isToday} of dateChoices(now)) {
       const chip=elem('button',day?null:'7 dies',day?'day':'day week-chip');
       chip.type='button';
       chip.dataset.key=key;
       chip.setAttribute('aria-label',day?longDate.format(day)+(isToday?', avui':''):'Tots els pròxims set dies');
       if(day) chip.append(elem('span',isToday?'Avui':shortDay.format(day).replace(/\.$/,'')),elem('b',formatter({day:'numeric'}).format(day)));
-      chip.addEventListener('click',() => {picked=key;show();});
+      chip.addEventListener('click',() => {
+        selection.day=key;
+        selection.week=!key;
+        updateURL();
+        show();
+      });
       el('days').append(chip);
     }
-    el('cinema').addEventListener('change',show);
-    el('search').addEventListener('input',show);
+    shown = show;
     el('filters').hidden=false;
     el('coverage').hidden=false;
     show();
   }
+  let coverRequest=0;
   async function load() {
+    if (loading || Date.now()-lastRequest < refreshInterval) return;
+    if (Number.isFinite(lastRequest)) registration?.then(value => value?.update().catch(() => {}));
+    lastRequest = Date.now();
+    loading = true;
     try {
       const response=await fetch('./guide.json',{cache:'no-store',signal:AbortSignal.timeout(19000)});
       if (!response.ok) throw new Error('Sense guia');
-      const firstSnapshot = !navigator.serviceWorker?.controller && 'caches' in window ? response.clone() : null;
+      const firstSnapshot = !worker?.controller && 'caches' in window ? response.clone() : null;
       const data=await response.json();
+      if (!valid(data)) throw new Error('Dades no vàlides');
+      coverRequest++;
       render(data);
-      if (firstSnapshot) caches.open('butaca-guide-v1').then(cache => cache.put(
-        new URL('./guide.json',location.href).href,firstSnapshot
-      )).catch(() => {});
+      if (firstSnapshot) caches.open(snapshot).then(async cache => {
+        const url = new URL('./guide.json',location.href).href;
+        if (!await cache.match(url)) await cache.put(url,firstSnapshot);
+      }).catch(() => {});
       const asOf = new Date(data.as_of), cached = response.headers.get('X-Butaca-Cached')==='1';
       const source=response.headers.get('X-Butaca-Source');
-      const missingCore=mandatory.filter(name=>data.unavailable?.[name]||!(data.cinemas?.[name]>0));
+      const missingCore=priorityWarnings(data.cinemas??{}, data.unavailable??{});
       const feedback=guideStatus({asOf,today,cached,source,missingCore});
       status(feedback.message,feedback.warning);
     } catch {
-      status('No podem carregar la cartellera ara mateix. Torna-ho a provar quan tinguis connexió.',true);
+      status(shown ? 'No s’ha pogut actualitzar la cartellera. Mostrem l’última còpia disponible.'
+        : 'No podem carregar la cartellera ara mateix. Torna-ho a provar quan tinguis connexió.',true);
+    } finally {
+      loading = false;
     }
   }
-  load();
+  for (const [id,event,key] of [['cinema','change','cinema'],['search','input','query'],['order','change','order']]) {
+    el(id).addEventListener(event,() => {
+      const value = el(id).value;
+      if (key === 'query' && value.trim() && !selection.query.trim()) {
+        selection.day = '';
+        selection.week = true;
+      }
+      selection[key] = value;
+      updateURL();
+      shown?.();
+    });
+  }
+  document.querySelector('.opening-nav a[href="#coverage"]')?.addEventListener('click',()=>{el('coverage').open=true;});
+  function foreground() {
+    if (document.hidden) return;
+    checkDate();
+    shown?.();
+    load();
+  }
+  document.addEventListener('visibilitychange',foreground);
+  window.addEventListener('focus',foreground);
+  window.addEventListener('pageshow',foreground);
+  window.addEventListener('popstate',() => {
+    selection = selectionFromURL(location.href,dayKeys,Array.from(el('cinema').options, option => option.value));
+    el('cinema').value = selection.cinema;
+    el('search').value = selection.query;
+    el('order').value = selection.order;
+    shown?.();
+  });
+  foreground();
 }
 if (typeof document!=='undefined') boot();

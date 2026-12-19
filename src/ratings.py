@@ -8,7 +8,6 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from statistics import mean
 
 from imdb_identity import match_imdb_ids
 from models import Film
@@ -18,6 +17,19 @@ _ID = re.compile(r"tt[0-9]{7,12}\Z")
 _IMDB_LINK = re.compile(r'\bhref=["\']https://www\.imdb\.com/title/(tt[0-9]{7,12})/(?=["\'])')
 SCORE_WEIGHTS = {"imdb": 0.7, "tmdb": 0.3}
 _NAMES = {"imdb": "IMDb", "tmdb": "TMDb"}
+
+_PROGRAMME = re.compile(
+    r"\s\|\s|\s\+\s(?!q\s*&\s*a\b)|(?:^|[(]\s*|:\s*|\s[-–—]\s+)program(?:a|me)?\b|"
+    r"\b(?:(?:sessió|sesión)\s+doble|doble\s+(?:sessió|sesión))\b|"
+    r"\bdouble\s+(?:bill|feature)\b|"
+    r"\b(?:sessió|sesión)\s+(?:de\s+)?(?:curts|curtmetratges|cortos|cortometrajes)\b|"
+    r"\bshort(?:s| films?)\s+screening\b",
+    re.IGNORECASE,
+)
+
+
+def is_composite_programme(title: str) -> bool:
+    return bool(_PROGRAMME.search(title))
 
 
 @dataclass(frozen=True)
@@ -41,6 +53,8 @@ def score_summary(scores: dict[str, float], identity: str | None) -> RatingSumma
 
 def rating_summary(film: Film) -> RatingSummary | None:
     """Read trusted structured score data, including current serialized snapshots."""
+    if is_composite_programme(film.title):
+        return None
     stored = getattr(film, "_external_rating_summary", None)
     if isinstance(stored, RatingSummary):
         return stored
@@ -71,7 +85,9 @@ def set_tmdb_score(film: Film, score: float, external_imdb_id: str | None) -> No
 
 
 def imdb_id(film: Film) -> str | None:
-    candidate = getattr(film, "imdb_id", None)
+    if is_composite_programme(film.title):
+        return None
+    candidate = film.imdb_id
     if isinstance(candidate, str) and _ID.fullmatch(candidate):
         return candidate
     match = _IMDB_LINK.search(film.rating or "")
@@ -120,7 +136,14 @@ def identify_films_with_imdb(
     imdb_basics_path: Path | None = None,
     imdb_akas_path: Path | None = None,
 ) -> None:
-    unresolved = [film for film in films if not imdb_id(film)]
+    unresolved = []
+    for film in films:
+        if is_composite_programme(film.title):
+            continue
+        if identity := imdb_id(film):
+            film.imdb_id = identity
+        else:
+            unresolved.append(film)
     external_ids = match_imdb_ids(
         unresolved,
         imdb_basics_path or data_dir / "title.basics.tsv.gz",
@@ -149,7 +172,7 @@ def enrich_films_with_external_ratings(
         identify_films_with_imdb(
             films, data_dir=data_dir, imdb_basics_path=imdb_basics_path, imdb_akas_path=imdb_akas_path,
         )
-    pairs = [(film, imdb_id(film)) for film in films]
+    pairs = [(film, imdb_id(film)) for film in films if not is_composite_programme(film.title)]
     imdb = _load_imdb(imdb_ratings_path or data_dir / "title.ratings.tsv.gz", {identity for _,identity in pairs if identity})
     contributors: dict[str, set] = {name: set() for name in _NAMES}
     for film, identity in pairs:

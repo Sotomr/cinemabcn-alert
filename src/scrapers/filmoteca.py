@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from urllib.parse import parse_qs, urljoin, urlsplit
 from zoneinfo import ZoneInfo
@@ -9,6 +10,7 @@ from zoneinfo import ZoneInfo
 from bs4 import BeautifulSoup, NavigableString
 
 from models import Film, Show
+from utils import screening_language, split_screening_version
 from .base import BaseScraper
 
 BASE_URL = "https://www.filmoteca.cat"
@@ -33,6 +35,15 @@ def window_months(start: date, end: date) -> list[date]:
     return [first] if end.month == first.month else [first, end.replace(day=1)]
 
 
+def _detail_language(soup: BeautifulSoup) -> str | None:
+    for row in soup.select(".table-section"):
+        label = row.select_one(".table-section-title")
+        value = row.select_one(".table-section-description")
+        if label and value and label.get_text(strip=True).casefold() in {"versió", "versión"}:
+            return screening_language(value.get_text(" ", strip=True))
+    return None
+
+
 class FilmotecaScraper(BaseScraper):
     cinema_name = "Filmoteca"
 
@@ -47,7 +58,7 @@ class FilmotecaScraper(BaseScraper):
                              for item, value in zip(nav, expected)):
             raise ValueError("Filmoteca: unexpected monthly agenda")
         films: dict[str, Film] = {}
-        seen: set[tuple[str, str]] = set()
+        seen: set[tuple[str, str, str | None]] = set()
         for block in agenda.select(".day"):
             heading = block.select_one(".column-day h2")
             match = DAY_NUMBER.fullmatch(heading.get_text(" ", strip=True).lower()) if heading else None
@@ -69,7 +80,9 @@ class FilmotecaScraper(BaseScraper):
                     continue
                 if any(re.search(r"\b(?:xerrada|conferència)\b", b.get("onclick", ""), re.I) for b in row.select("button")):
                     continue
-                title = film.get_text(" ", strip=True)
+                title, language = split_screening_version(film.get_text(" ", strip=True))
+                for version in row.select(".category, .version, .versio"):
+                    language = language or screening_language(version.get_text(" ", strip=True))
                 if not title:
                     continue
                 subtitle = film.next_sibling
@@ -80,16 +93,20 @@ class FilmotecaScraper(BaseScraper):
                 except ValueError:
                     continue
                 url = urljoin(BASE_URL, film["href"])
-                key = url, stamp
+                key = url, stamp, language
                 if key in seen:
                     continue
                 seen.add(key)
                 entry = films.setdefault(url, Film(self.cinema_name, title, url, "agenda-mensual"))
+                for credit in row.select(".more-info .description.mini_text-1"):
+                    text = credit.get_text(" ", strip=True)
+                    if text and text not in entry.labels:
+                        entry.labels.append(text)
                 for c in cycles:
                     label = c.get_text(" ", strip=True)
                     if label and label not in entry.labels:
                         entry.labels.append(label)
-                entry.shows.append(Show(stamp))
+                entry.shows.append(Show(stamp, language=language))
         return list(films.values())
 
     def fetch(self) -> list[Film]:
@@ -107,4 +124,19 @@ class FilmotecaScraper(BaseScraper):
                     original.labels = list(dict.fromkeys(original.labels + film.labels))
                 else:
                     grouped[film.url] = film
-        return list(grouped.values())
+        def fill_language(film: Film) -> None:
+            missing = [show for show in film.shows if not show.language]
+            if not missing:
+                return
+            try:
+                language = _detail_language(fetch_soup(film.url, timeout=5, retries=1))
+            except Exception:
+                # The monthly agenda already verified the screening.
+                return
+            for show in missing:
+                show.language = language
+
+        films = list(grouped.values())
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(fill_language, films))
+        return films

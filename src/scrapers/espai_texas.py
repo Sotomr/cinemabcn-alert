@@ -9,6 +9,7 @@ from typing import List
 from bs4 import BeautifulSoup
 
 from models import Film, Show
+from utils import screening_language
 
 from .base import BaseScraper
 
@@ -20,12 +21,26 @@ _DATE_DDMMYY = re.compile(r"^(\d{2})/(\d{2})/(\d{2})$")
 _TIME_HHMM = re.compile(r"^(\d{2}):(\d{2})$")
 
 
+def _detail_language(soup: BeautifulSoup) -> str | None:
+    heading = soup.select_one("main h1") or soup.select_one("h1")
+    if not heading:
+        return None
+    version = heading.find_next(string=lambda value: value.strip() and heading not in value.parents)
+    if not version or not version.strip().startswith("/"):
+        return None
+    version_text = version.strip()[1:].strip()
+    if not version_text:
+        version_text = version.find_next(string=lambda value: value.strip()) or ""
+    return screening_language(version_text)
+
+
 def _parse_texas_sessions(soup: BeautifulSoup) -> List[Show]:
     """
     Horarios en bloques .session: fecha en .session-time.font-small (DD/MM/AA)
     y hora en .session-time con formato HH:MM (puede repetirse).
     """
     shows: List[Show] = []
+    language = _detail_language(soup)
     for block in soup.select(".session"):
         small = block.select_one(".session-time.font-small")
         if not small:
@@ -57,7 +72,7 @@ def _parse_texas_sessions(soup: BeautifulSoup) -> List[Show]:
         for tm in sorted(set(times)):
             if tm == "00:00":
                 continue
-            shows.append(Show(datetime=f"{d.strftime('%Y%m%d')} {tm}"))
+            shows.append(Show(datetime=f"{d.strftime('%Y%m%d')} {tm}", language=language))
     return shows
 
 

@@ -3,6 +3,7 @@ import json
 
 import pytest
 
+from models import Show
 from scrapers.cartelera_cines import CarteleraCinesScraper, MCP_URL
 
 
@@ -24,7 +25,9 @@ def parse(body, name="Verdi"):
 def test_dated_local_shows_preserve_room_and_language_and_deduplicate():
     valid = row("2026-12-10 21:00:00", sala="3", urlticket="https://example.com/booking")
     film, = parse(payload([
-        valid, valid, row("2026-12-11 20:00:00"), row("2026-12-16 20:00:00"), row("bad"),
+        valid, row("2026-12-10 21:00:00", sala="3", urlticket="http://example.com/invalid"),
+        row("2026-12-11 20:00:00", urlticket="https://example.com/other"),
+        row("2026-12-16 20:00:00"), row("bad"),
     ]))
     assert film.url == "https://barcelona.cines-verdi.com/cartellera"
     assert film.source_section == "CarteleraCines.es"
@@ -32,13 +35,21 @@ def test_dated_local_shows_preserve_room_and_language_and_deduplicate():
         ("2026-12-10T21:00:00+01:00", "3", "V.O.S.E."),
         ("2026-12-11T20:00:00+01:00", None, "V.O.S.E."),
     ]
+    assert [s.ticket_url for s in film.shows] == [
+        "https://example.com/booking", "https://example.com/other",
+    ]
 
 
 def test_allows_exact_balmes_and_distinct_ticket_link():
-    film, = parse(payload([row("2026-12-10 21:00:00", urlticket="https://example.com/booking")],
-                          16750134, "balmes-multicines"), "Mooby Balmes")
+    film, = parse(payload([
+        row("2026-12-10 21:00:00"),
+        row("2026-12-10 21:00:00", urlticket="https://example.com/booking"),
+    ], 16750134, "balmes-multicines"), "Mooby Balmes")
     assert film.cinema == "Mooby Balmes"
     assert film.url == "https://example.com/booking"
+    show, = film.shows
+    assert Show.from_dict(show.to_dict()).ticket_url == film.url
+    assert Show.from_dict({"datetime": show.datetime}).ticket_url is None
 
 
 @pytest.mark.parametrize("ident,slug", [(16988770, "cines-verdi-madrid"), (16750126, "cinemes-girona"), (16750120, "verdi-park")])

@@ -103,7 +103,14 @@ footer { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); border-top: 
 .detail-body h3 { margin: .9rem 0 .35rem }
 body:has(#film-detail[open]) { overflow: hidden }
 .tmdb-credit img { height: auto; vertical-align: middle; margin-right: .35rem }
-@media (min-width: 28rem) { .finding { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) } }
+@media (min-width: 28rem) {
+  .finding { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .searchrow { grid-column: 1 / -1 }
+}
+@media (min-width: 48rem) {
+  .finding { grid-template-columns: minmax(0, 3fr) repeat(2, minmax(0, 2fr)) }
+  .searchrow { grid-column: auto }
+}
 @media (min-width: 39rem) {
   .wrap { width: min(100% - 3rem, 76rem) }
   .days { grid-template-columns: repeat(8, minmax(0, 1fr)) }

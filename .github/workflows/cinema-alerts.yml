@@ -2,7 +2,11 @@ name: Cinema alerts
 
 on:
   schedule:
-    - cron: "0 8 * * *"
+    - cron: "0 8 * * 1"
+      timezone: "Europe/Madrid"
+    - cron: "0 8 * * 4"
+      timezone: "Europe/Madrid"
+    - cron: "0 8 * * 0,2,3,5,6"
       timezone: "Europe/Madrid"
   workflow_dispatch:
     inputs:
@@ -13,6 +17,7 @@ on:
   pull_request:
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -24,8 +29,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
         with:
           python-version: "3.11"
           cache: pip
@@ -45,8 +50,48 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python src/main.py --verify-telegram
+      - name: Identificar la franja original d’enviament
+        id: slot
+        if: >-
+          (github.event_name == 'schedule' &&
+            (github.event.schedule == '0 8 * * 1' || github.event.schedule == '0 8 * * 4')) ||
+          (github.event_name == 'workflow_dispatch' && inputs.send)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          # created_at identifies the initial run even when GitHub retries it.
+          RUN_CREATED_AT="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)"
+          export RUN_CREATED_AT
+          PYTHONPATH=src python - <<'PY' >> "$GITHUB_OUTPUT"
+          import os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+
+          from main import DELIVERY_WINDOW, scheduled_delivery_id
+
+          madrid = ZoneInfo("Europe/Madrid")
+          now = datetime.now(madrid)
+          created = datetime.fromisoformat(os.environ["RUN_CREATED_AT"])
+          if os.environ["GITHUB_EVENT_NAME"] == "schedule":
+              delivery_id = scheduled_delivery_id(created, now, os.environ["SCHEDULE"])
+          elif now - created <= DELIVERY_WINDOW:
+              delivery_id = f"{created.astimezone(madrid):%Y-%m-%d}-manual-{os.environ['GITHUB_RUN_ID']}"
+          else:
+              delivery_id = None
+          print(f"id={delivery_id or ''}")
+          PY
+      - name: Consultar el registre d’enviament
+        id: delivery
+        if: steps.slot.outputs.id != ''
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: data/run/telegram-deliveries/${{ steps.slot.outputs.id }}
+          key: cinema-telegram-v1-${{ steps.slot.outputs.id }}
       - name: Obtenir notes oficials IMDb per a l’avís privat
-        if: github.event_name != 'pull_request'
+        if: >-
+          (steps.slot.outputs.id != '' && steps.delivery.outputs.cache-hit != 'true') ||
+          (github.event_name == 'workflow_dispatch' && !inputs.send)
         run: |
           mkdir -p data
           fetch_imdb() {
@@ -64,22 +109,32 @@ jobs:
           fetch_imdb title.akas &
           wait
       - name: Generar resum
+        id: digest
         if: github.event_name != 'pull_request'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           DIGEST_GLOBAL_TOP: "6"
-          TMDB_MAX_FILMS: "120"
-          SKIP_TELEGRAM: ${{ (github.event_name == 'workflow_dispatch' && !inputs.send) && '1' || '0' }}
+          TMDB_MAX_FILMS: "32"
+          WEB_GUIDE_URL: ${{ vars.WEB_GUIDE_URL }}
+          DELIVERY_ID: ${{ steps.slot.outputs.id }}
+          SKIP_TELEGRAM: ${{ steps.slot.outputs.id == '' && '1' || '0' }}
         run: |
-          # This repository is public. Do not send live draft content or provider
-          # scores to Actions logs; the process writes the private guide separately.
-          if [ "${{ github.event_name }}" = schedule ]; then
-            python src/main.py --scheduled >/dev/null
-          else
-            python src/main.py >/dev/null
+          args=()
+          if [ -n "$DELIVERY_ID" ]; then
+            args+=(--delivery-id "$DELIVERY_ID")
           fi
+          python src/main.py "${args[@]}" >/dev/null
+      - name: Desar l’enviament confirmat
+        if: >-
+          steps.digest.outcome == 'success' && steps.slot.outputs.id != '' &&
+          steps.delivery.outputs.cache-hit != 'true' &&
+          hashFiles(format('data/run/telegram-deliveries/{0}', steps.slot.outputs.id)) != ''
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: data/run/telegram-deliveries/${{ steps.slot.outputs.id }}
+          key: cinema-telegram-v1-${{ steps.slot.outputs.id }}
       - name: Preparar els fitxers de la guia diària (sense publicar)
         if: always() && github.event_name != 'pull_request'
         run: |
@@ -103,7 +158,7 @@ jobs:
         run: python scripts/publish_private_guide.py --guide data/run/guide.json
       - name: Desar només la previsualització del PR (sense fonts privades)
         if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: cinema-guide
           path: data/run/
