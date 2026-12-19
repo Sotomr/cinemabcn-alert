@@ -5,10 +5,11 @@ import html
 import re
 from collections import defaultdict
 from datetime import datetime, timedelta
-from urllib.parse import quote, urlencode, urlsplit
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 
 from models import Film
+from notifier import TELEGRAM_MAX
 from ratings import rating_summary
 from utils import film_title_dedupe_key
 
@@ -73,7 +74,7 @@ def session_time(raw: str, now: datetime) -> datetime | None:
             if local.tzinfo is None:
                 return None
         return local.astimezone(now.tzinfo)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
 
 
@@ -128,25 +129,82 @@ def build_guide(
 
 
 def _line_link(label: str, url: str) -> str:
-    safe = qualified_url(url)
-    return f'<a href="{html.escape(safe, quote=True)}">{html.escape(label)}</a>' if safe else html.escape(label)
+    safe = html.escape(qualified_url(url) if url and len(url) <= 900 else "", quote=True)
+    label = html.escape(label)
+    return f'<a href="{safe}">{label}</a>' if 0 < len(safe) <= 900 else label
 
 
-def telegram_guide(guide: dict, top: int = 6, max_sessions_per_film: int = 12) -> list[str]:
+def _short_text(value: str, limit: int) -> str:
+    if len(value) > limit:
+        value = value[:limit - 1] + "…"
+    return " ".join(value.split())
+
+
+def _web_link(base: str, session: dict, title: str) -> str:
+    if not qualified_url(base) or len(base) > 900:
+        return ""
+    url = urlsplit(base)
+    params = [(key, value) for key, value in parse_qsl(url.query, keep_blank_values=True) if key not in {"dia", "q"}]
+    params.extend([("dia", session["at"][:10]), ("q", title)])
+    return urlunsplit(url._replace(query=urlencode(params)))
+
+
+def _film_sessions(sessions: list[dict], cap: int) -> list[dict]:
+    # Keep one session from each cinema, then fill the remaining slots in order.
+    first_by_cinema = {}
+    for index, session in enumerate(sessions):
+        first_by_cinema.setdefault(session["cinema"], index)
+    selected = set(first_by_cinema.values())
+    for index in range(len(sessions)):
+        if len(selected) >= cap:
+            break
+        selected.add(index)
+    return [sessions[index] for index in sorted(selected)]
+
+
+def _telegram_chunks(head: str, blocks: list[list[str]]) -> list[str]:
+    messages = []
+    buf = head
+    for block in blocks:
+        section = "\n\n" + "\n".join(block)
+        if len((buf + section).encode("utf-16-le")) // 2 <= TELEGRAM_MAX:
+            buf += section
+            continue
+        if buf != head:
+            messages.append(buf)
+        buf = head
+        separator = "\n\n"
+        for line in block:
+            combined = buf + separator + line
+            if len(combined.encode("utf-16-le")) // 2 > TELEGRAM_MAX:
+                messages.append(buf)
+                buf = head + "\n\n" + line
+            else:
+                buf = combined
+            separator = "\n"
+    messages.append(buf)
+    return messages
+
+
+def telegram_guide(
+    guide: dict, top: int = 6, max_sessions_per_film: int = 12, *, web_guide_url: str | None = None,
+) -> list[str]:
     start = datetime.fromisoformat(guide["as_of"])
     end = datetime.fromisoformat(guide["before"]) - timedelta(days=1)
     head = f"🎬 <b>Cinema BCN · {start:%d/%m}–{end:%d/%m}</b>"
     stats = guide["cinemas"]
     checked = sum(1 for c in stats if c not in guide["unavailable"])
-    footer = f"<i>Fonts verificades: {checked}/{len(stats)} · dades de les {start:%H:%M}</i>"
+    footer = [f"<i>Fonts verificades: {checked}/{len(stats)} · dades de les {start:%H:%M}</i>"]
     if guide["unavailable"]:
-        footer += "\n<b>Sense verificar:</b> " + ", ".join(
-            html.escape(c) for c in guide["unavailable"]
-        )
-    footer += "\n<i>Només hi surten sessions ja publicades per les fonts. TMDb és una alternativa, no una nota IMDb.</i>"
+        head += "\n<b>Cobertura parcial</b>"
+        footer.append("<b>Sense verificar:</b>")
+        footer.extend(f"• {html.escape(_short_text(c, 100))}" for c in guide["unavailable"])
+    footer.append("<i>Només hi surten sessions ja publicades per les fonts. TMDb és una alternativa, no una nota IMDb.</i>")
     items = guide["films"]
     if not items:
-        return [head + "\n\nNo he pogut confirmar sessions futures en aquest període.\n\n" + footer]
+        summary = ("No he pogut confirmar sessions futures en aquest període." if guide["unavailable"] else
+                   "Les fonts verificades no mostren cap sessió futura en aquest període.")
+        return _telegram_chunks(head, [[summary], footer])
     take = items[:max(1, top)]
     # Keep one recommendation visible even if it has no existing score.
     if len(take) > 1 and all(i["score"] is not None for i in take):
@@ -154,37 +212,26 @@ def telegram_guide(guide: dict, top: int = 6, max_sessions_per_film: int = 12) -
             take[-1] = unrated
     blocks = []
     for idx, item in enumerate(take, 1):
-        title = html.escape(item["title"][:160])
+        first = item["sessions"][0]
+        url = _web_link(web_guide_url, first, item["title"]) if web_guide_url else ""
+        title = _line_link(_short_text(item["title"], 160), url)
         note = ("Sense nota verificada" if item["score"] is None else
-                f'{item["score"]:.1f}/10 · {item["source"]}')
+                f'{item["score"]:.1f}/10 · {_short_text(item["source"], 80)}')
         rows: dict[tuple, list[str]] = defaultdict(list)
-        cap = max(1, max_sessions_per_film)
-        for s in item["sessions"][:cap]:
+        sessions = _film_sessions(item["sessions"], max(1, max_sessions_per_film))
+        for s in sessions:
             dt = datetime.fromisoformat(s["at"])
             rows[(s["cinema"], dt.date(), s["url"])].append(dt.strftime("%H:%M"))
         lines = [f'<b>{idx}. {title}</b> <i>({html.escape(note)})</i>']
         for (cinema, day, url), times in rows.items():
-            lines.append(f'{DAYS[day.weekday()]} {day:%d/%m} · {_line_link(cinema, url)} '
-                         f'· {", ".join(sorted(set(times)))}')
-        if len(item["sessions"]) > cap:
-            more = _line_link("Cartelleres", item["sessions"][0]["url"])
-            lines.append(f'<i>+{len(item["sessions"]) - cap} sessions · {more}</i>')
-        blocks.append("\n".join(lines))
+            label = _line_link(_short_text(cinema, 100), url)
+            shown_times = sorted(set(times))
+            for offset in range(0, len(shown_times), 12):
+                time_list = ", ".join(shown_times[offset:offset + 12])
+                lines.append(f'{DAYS[day.weekday()]} {day:%d/%m} · {label} · {time_list}')
+        if len(item["sessions"]) > len(sessions):
+            lines.append(f'<i>+{len(item["sessions"]) - len(sessions)} sessions</i>')
+        blocks.append(lines)
     if len(items) > len(take):
-        footer += f"\n<i>Selecció de {len(take)} títols amb horari, d’un total de {len(items)}.</i>"
-    # Split on film/line boundaries so escaping and anchors remain intact.
-    messages: list[str] = []
-    buf = head
-    for block in [*blocks, footer]:
-        if len(buf) + len(block) + 2 <= 3800:
-            buf += "\n\n" + block
-        else:
-            messages.append(buf)
-            buf = head
-            for line in block.splitlines():
-                if len(buf) + len(line) + 2 > 3800:
-                    messages.append(buf)
-                    buf = head
-                buf += "\n" + line
-    messages.append(buf)
-    return messages
+        footer.append(f"<i>Selecció de {len(take)} títols amb horari, d’un total de {len(items)}.</i>")
+    return _telegram_chunks(head, [*blocks, footer])

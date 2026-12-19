@@ -4,8 +4,10 @@ import argparse
 import json
 import logging
 import os
+import re
+import sys
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -23,21 +25,51 @@ from weekly_digest import build_guide, session_time, telegram_guide, seven_days
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger("cinema_alert")
-CORE_CINEMAS = ("Verdi", "Mooby Balmes")
-TELEGRAM_WEEKDAYS = {0, 3}
+TELEGRAM_SCHEDULES = {"0 8 * * 1": 0, "0 8 * * 4": 3}
+DELIVERY_WINDOW = timedelta(hours=36)
+UNVERIFIED = "no s’han pogut verificar horaris"
 
 
-def _fetch(scraper) -> tuple[str, list[Film], str | None]:
+def scheduled_delivery_id(created_at: datetime, now: datetime, cron: str | None = None) -> str | None:
+    """Resolve the original run to its Barcelona morning slot, including late arrivals."""
+    weekdays = TELEGRAM_SCHEDULES.values() if cron is None else (TELEGRAM_SCHEDULES.get(cron),)
+    local = created_at.astimezone(now.tzinfo)
+    morning = local.replace(hour=8, minute=0, second=0, microsecond=0)
+    for candidate in (morning, morning - timedelta(days=1), morning - timedelta(days=2)):
+        if candidate.weekday() not in weekdays or candidate > local:
+            continue
+        age = now.astimezone(timezone.utc) - candidate.astimezone(timezone.utc)
+        if timedelta(0) <= age <= DELIVERY_WINDOW:
+            return f"{candidate:%Y-%m-%d}-0800"
+    return None
+
+
+def _fetch(scraper) -> tuple[str, list[Film], str]:
     name = scraper.cinema_name
     try:
         films = scraper.fetch()
-        if not films or not any(f.shows for f in films):
-            return name, [], "no s’han pogut verificar horaris"
-        return name, films, None
     except Exception as exc:
         # Do not echo provider request URLs or tokens into the user-visible digest.
         logger.warning("%s: %s", name, type(exc).__name__)
-        return name, [], "no s’han pogut verificar horaris"
+        films = []
+    return name, films, datetime.now(timezone.utc).isoformat()
+
+
+def _coverage(films: list[Film], fetched_at: dict[str, str], now: datetime) -> dict:
+    start, end = seven_days(now)
+    last_days = {}
+    for film in films:
+        for show in film.shows:
+            stamp = session_time(show.datetime, now)
+            if stamp is not None and start <= stamp < end:
+                day = stamp.date()
+                last_days[film.cinema] = max(day, last_days.get(film.cinema, day))
+    return {
+        cinema: dict(fetched_at=stamp, verified_at=stamp if cinema in last_days else None,
+                     last_published_day=last_days[cinema].isoformat() if cinema in last_days else None,
+                     status="verified" if cinema in last_days else "unverified")
+        for cinema, stamp in fetched_at.items()
+    }
 
 
 def main() -> int:
@@ -47,6 +79,7 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=Path("data/run"))
     parser.add_argument("--verify-telegram", action="store_true", help="Verifica el destí privat sense enviar cap missatge")
     parser.add_argument("--scheduled", action="store_true", help="Enviament només dilluns i dijous")
+    parser.add_argument("--delivery-id", help="Identificador persistent d’un enviament")
     args = parser.parse_args()
     settings = load_settings()
     if args.verify_telegram:
@@ -70,30 +103,32 @@ def main() -> int:
         now = datetime.now(tz)
     if args.at and not args.from_snapshot:
         parser.error("--at es reserva per a previsualitzacions amb --from-snapshot")
+    if args.delivery_id and not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}-(?:0800|manual-[0-9]+)", args.delivery_id):
+        parser.error("Identificador d’enviament no vàlid")
+    delivery_id = args.delivery_id
+    if args.scheduled and not delivery_id:
+        delivery_id = scheduled_delivery_id(now, now)
+    record = args.output / "telegram-deliveries" / delivery_id if delivery_id else None
     week_start, week_end = seven_days(now)
     options = dict(start=week_start.date(), end=(week_end - timedelta(days=1)).date())
     scrapers = [CarteleraCinesScraper("Verdi", **options), PhenomenaScraper(),
                 CarteleraCinesScraper("Mooby Balmes", **options), FilmotecaScraper(), ZumzeigScraper()]
     configured = [s.cinema_name for s in scrapers]
-    unavailable: dict[str, str] = {}
+    fetched_at = {}
     films: list[Film] = []
     if args.from_snapshot:
         snapshot = load_snapshot(args.from_snapshot)
         if not snapshot:
             parser.error("No s’ha pogut llegir el snapshot")
         films = [f for f in snapshot.films if f.cinema in configured]
-        observed = {f.cinema for f in films if f.shows}
-        unavailable = {name: "sense dades al snapshot" for name in configured if name not in observed}
+        fetched_at = dict.fromkeys(configured, snapshot.fetched_at)
     else:
         with ThreadPoolExecutor(max_workers=len(scrapers)) as pool:
-            for name, result, why in pool.map(_fetch, scrapers):
-                if why:
-                    unavailable[name] = why
+            for name, result, stamp in pool.map(_fetch, scrapers):
+                fetched_at[name] = stamp
                 films.extend(result)
-        _, end = seven_days(now)
-        start = now
         target = [f for f in films if any(
-            t is not None and start <= t < end
+            t is not None and now <= t < week_end
             for t in (session_time(s.datetime, now) for s in f.shows)
         )]
         # Prioritize the useful window. Existing TMDb links are identity only.
@@ -106,35 +141,47 @@ def main() -> int:
             target, data_dir=settings.data_dir, provider_ratings_path=Path(ratings_csv) if ratings_csv else None,
         )
 
+    coverage = _coverage(films, fetched_at, now)
+    unavailable = {
+        name: "sense horaris vigents al snapshot" if args.from_snapshot else UNVERIFIED
+        for name, entry in coverage.items() if entry["status"] == "unverified"
+    }
     guide = build_guide(films, unavailable, configured, now, complete_week=True)
+    guide["coverage"] = coverage
     digest = build_guide(films, unavailable, configured, now)
-    parts = telegram_guide(digest, top=min(10, max(1, settings.digest_global_top)))
+    parts = telegram_guide(
+        digest, top=min(10, max(1, settings.digest_global_top)), web_guide_url=os.getenv("WEB_GUIDE_URL"),
+    )
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "guide.json").write_text(json.dumps(guide, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (args.output / "telegram-preview.txt").write_text("\n\n-----\n\n".join(parts) + "\n", encoding="utf-8")
     logger.info("Cobertura: %s; sense verificar: %s", guide["cinemas"], list(unavailable))
-    if args.from_snapshot or settings.skip_telegram or settings.dry_run or (args.scheduled and now.weekday() not in TELEGRAM_WEEKDAYS):
+    if unavailable and not args.from_snapshot:
+        notice = "Cobertura parcial. Fonts sense verificar: " + ", ".join(unavailable)
+        logger.warning("%s", notice)
+        if os.getenv("GITHUB_ACTIONS") == "true":
+            print(f"::notice::{notice}", file=sys.stderr)
+    if (args.from_snapshot or settings.skip_telegram or settings.dry_run or (args.scheduled and not delivery_id)):
         for part in parts:
             print(part)
+        return 0
+    if record and record.is_file():
+        logger.info("El resum de la franja %s ja s’ha enviat.", delivery_id)
         return 0
     if not settings.telegram_bot_token or not settings.telegram_chat_id:
         logger.error("Falta configurar TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID; no s'ha enviat res.")
         return 1
-    missing_core = [name for name in CORE_CINEMAS if name in unavailable or not digest["cinemas"].get(name)]
-    if missing_core:
-        parts = ["🎬 <b>Cartellera BCN · verificació incompleta</b>\n\n"
-                 "No s’han pogut verificar: " + ", ".join(missing_core) +
-                 ". No s’envia el rànquing com si fos complet."]
     try:
+        if record:
+            record.parent.mkdir(parents=True, exist_ok=True)
         require_private_chat(settings.telegram_bot_token, settings.telegram_chat_id)
         send_telegram_messages(settings.telegram_bot_token, settings.telegram_chat_id, parts)
+        if record:
+            record.touch()
     except Exception as exc:
         # requests HTTP errors may contain the Telegram token in their URL.
         logger.error("No s'ha pogut enviar el resum (%s).", type(exc).__name__)
         return 1
-    if missing_core:
-        logger.error("Fonts imprescindibles no verificades: %s", missing_core)
-        return 2
     return 0
 
 
