@@ -45,6 +45,7 @@ class Film:
     labels: List[str] = field(default_factory=list)
     # Nota corta p. ej. "★ 7.4 TMDb" (opcional, desde API)
     rating: Optional[str] = None
+    imdb_id: Optional[str] = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -55,6 +56,7 @@ class Film:
             "shows": [s.to_dict() for s in self.shows],
             "labels": list(self.labels),
             "rating": self.rating,
+            "imdb_id": self.imdb_id,
         }
 
     @staticmethod
@@ -68,6 +70,7 @@ class Film:
             shows=[Show.from_dict(s) for s in shows_raw],
             labels=list(d.get("labels") or []),
             rating=d.get("rating"),
+            imdb_id=d.get("imdb_id"),
         )
 
 

@@ -20,7 +20,9 @@ HTTPS.
   obtingudes amb permís i importades (CSV). Cada títol enllaça a IMDb, FilmAffinity, Filmin i Letterboxd: quan no hi ha
   una fitxa identificada, s’obre una cerca pel títol. FilmAffinity no entra
   automàticament a la mitjana. Si no hi ha cap d’aquestes notes,
-  **TMDb** s’etiqueta com a font alternativa. Sense nota, la sessió es manté.
+  **TMDb** s’etiqueta com a font alternativa i requereix almenys 10 vots.
+  Els programes amb diverses obres no reben la nota d’una obra individual.
+  Sense nota, la sessió es manté.
   Una fitxa enllaçada a IMDb no és una nota d’IMDb.
 
 El CSV opcional `data/provider_ratings.csv` (o variable

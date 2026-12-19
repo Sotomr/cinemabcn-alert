@@ -17,6 +17,18 @@ _ID = re.compile(r"tt[0-9]{7,12}\Z")
 _IMDB_LINK = re.compile(r'\bhref=["\']https://www\.imdb\.com/title/(tt[0-9]{7,12})/(?=["\'])')
 _NAMES = {"imdb": "IMDb", "letterboxd": "Letterboxd", "filmin": "Filmin"}
 _SCALES = {"imdb": {10.0}, "letterboxd": {5.0, 10.0}, "filmin": {5.0, 10.0}}
+_PROGRAMME = re.compile(
+    r"\s[|+]\s|(?:^|[(]\s*|:\s*|\s[-–—]\s+)program(?:a|me)?\b|"
+    r"\b(?:(?:sessió|sesión)\s+doble|doble\s+(?:sessió|sesión))\b|"
+    r"\bdouble\s+(?:bill|feature)\b|"
+    r"\b(?:sessió|sesión)\s+(?:de\s+)?(?:curts|curtmetratges|cortos|cortometrajes)\b|"
+    r"\bshort(?:s| films?)\s+screening\b",
+    re.IGNORECASE,
+)
+
+
+def is_composite_programme(title: str) -> bool:
+    return bool(_PROGRAMME.search(title))
 
 
 @dataclass(frozen=True)
@@ -28,6 +40,8 @@ class RatingSummary:
 
 def rating_summary(film: Film) -> RatingSummary | None:
     """Read trusted structured score data, including from serialized snapshots."""
+    if is_composite_programme(film.title):
+        return None
     stored = getattr(film, "_external_rating_summary", None)
     if isinstance(stored, RatingSummary):
         return stored
@@ -50,11 +64,14 @@ def rating_summary(film: Film) -> RatingSummary | None:
     else:
         # Legacy strings often display an IMDb link next to a TMDb score.
         scores = {"tmdb": score}
-    return RatingSummary(score, scores, _imdb_id(film))
+    return RatingSummary(score, scores, imdb_id_for_film(film))
 
 
-def _imdb_id(film: Film) -> str | None:
-    candidate = getattr(film, "imdb_id", None)
+def imdb_id_for_film(film: Film) -> str | None:
+    """Resolve a single-work identity, including IDs in legacy snapshot links."""
+    if is_composite_programme(film.title):
+        return None
+    candidate = film.imdb_id
     if isinstance(candidate, str) and _ID.fullmatch(candidate):
         return candidate
     match = _IMDB_LINK.search(film.rating or "")
@@ -147,12 +164,13 @@ def enrich_films_with_external_ratings(
     The official IMDb data takes precedence over an IMDb import. Reporting
     counts cover distinct IDs, not repeated cinema entries for the same film.
     """
-    pairs = [(film, film_id) for film in films if (film_id := _imdb_id(film))]
+    pairs = [(film, film_id) for film in films if (film_id := imdb_id_for_film(film))]
     ids = {film_id for _, film_id in pairs}
     imdb = _load_imdb(imdb_ratings_path or data_dir / "title.ratings.tsv.gz", ids)
     imported = _load_providers(provider_ratings_path or data_dir / "provider_ratings.csv", ids)
     contributors: dict[str, set[str]] = {name: set() for name in _NAMES}
     for film, film_id in pairs:
+        film.imdb_id = film_id
         scores = dict(imported.get(film_id, {}))
         if film_id in imdb:
             scores["imdb"] = imdb[film_id]
