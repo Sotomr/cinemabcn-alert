@@ -9,6 +9,11 @@ on:
       timezone: Europe/Madrid
     - cron: '35 15 * * *'
       timezone: Europe/Madrid
+    # Backstops for delayed/dropped cron deliveries; the slot check avoids extra scrapes.
+    - cron: '7 9 * * *'
+      timezone: Europe/Madrid
+    - cron: '17 16 * * *'
+      timezone: Europe/Madrid
   workflow_dispatch:
 
 permissions:
@@ -34,13 +39,79 @@ jobs:
           GH_TOKEN: ${{ secrets.BUTACA_GUIDE_WRITE_TOKEN }}
         run: test "$(gh api "repos/$PRIVATE_GUIDE_REPO" --jq .private)" = true
 
+      - name: Evitar una segona recollida si la franja ja està publicada
+        id: slot
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ secrets.BUTACA_GUIDE_WRITE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          previous="$RUNNER_TEMP/butaca-slot-prior"
+          trap 'rm -f "$previous"' EXIT
+          if ! gh release view current-guide --repo "$PRIVATE_GUIDE_REPO" --json body --jq .body > "$previous"; then
+            echo "::warning::No es pot confirmar una guia per a la franja; es provarà el refresc."
+            exit 0
+          fi
+          python3 - "$previous" <<'PY'
+          import base64, gzip, io, json, os, sys, zlib
+          from datetime import datetime, time, timedelta
+          from zoneinfo import ZoneInfo
+
+          tz = ZoneInfo("Europe/Madrid")
+          now = datetime.now(tz)
+          morning = time(8, 15)
+          afternoon = time(15, 35)
+          clock = now.time()
+          if clock < morning:
+              print("Fora de la franja actual; es conserva la cartellera.")
+              with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                  print("needed=false", file=out)
+              sys.exit(0)
+          slot = datetime.combine(now.date(), afternoon if clock >= afternoon else morning, tzinfo=tz)
+
+          def published():
+              try:
+                  with open(sys.argv[1], "rb") as f:
+                      body = f.read(60_001)
+                  if len(body) > 60_000:
+                      return False
+                  tag, payload = body.strip().split(b"\n")
+                  if tag != b"BUTACA_PRIVATE_GUIDE_V1":
+                      return False
+                  with gzip.GzipFile(fileobj=io.BytesIO(base64.b64decode(payload, validate=True))) as z:
+                      raw = z.read(1_000_001)
+                  if len(raw) > 1_000_000:
+                      return False
+                  d = json.loads(raw)
+                  values = [datetime.fromisoformat(d[k]) for k in ("as_of", "start", "before")]
+                  if any(v.tzinfo is None for v in values):
+                      return False
+                  stamp, start, end = [v.astimezone(tz) for v in values]
+                  return (slot <= stamp <= now and start.date() == now.date()
+                          and end.date() == now.date() + timedelta(days=7)
+                          and start.time() == end.time() == time()
+                          and isinstance(d["films"], list) and bool(d["films"])
+                          and isinstance(d["cinemas"], list) and bool(d["cinemas"]))
+              except (OSError, EOFError, ValueError, KeyError, TypeError, zlib.error):
+                  return False
+
+          if published():
+              print("La guia d’aquesta franja ja està publicada; no la tornem a generar.")
+              with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                  print("needed=false", file=out)
+          PY
+
       - uses: actions/checkout@v5
+        if: steps.slot.outputs.needed != 'false'
         with:
           repository: Sotomr/cinemabcn-alert
           ref: a195dc646385f2ef9510d04fc100db7a4a673891
           persist-credentials: false
 
       - name: Obtenir els controls de publicació de la revisió desplegada
+        if: steps.slot.outputs.needed != 'false'
         uses: actions/checkout@v5
         with:
           ref: ${{ github.sha }}
@@ -52,10 +123,12 @@ jobs:
           persist-credentials: false
 
       - uses: actions/setup-python@v6
+        if: steps.slot.outputs.needed != 'false'
         with:
           python-version: '3.12'
 
       - name: Preparar les dades oficials d’IMDb
+        if: steps.slot.outputs.needed != 'false'
         shell: bash
         run: |
           set -euo pipefail
@@ -76,6 +149,7 @@ jobs:
           done
 
       - name: Generar els pròxims set dies amb Python
+        if: steps.slot.outputs.needed != 'false'
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           TMDB_MAX_FILMS: '120'
@@ -88,12 +162,14 @@ jobs:
           fi
           python scripts/publish_private_guide.py --guide "$RUNNER_TEMP/butaca/guide.json" --validate-only
       - name: Afegir els horaris de l’Espai Texas des de la seva cartellera oficial
+        if: steps.slot.outputs.needed != 'false'
         run: |
           if ! timeout 70 python publisher-tools/scripts/espai_texas_official.py --guide "$RUNNER_TEMP/butaca/guide.json"; then
             echo "::warning::Horaris de l’Espai Texas sense verificar; conservem la resta de cinemes."
           fi
 
       - name: Separar cobertura de cartellera i metadades
+        if: steps.slot.outputs.needed != 'false'
         env:
           GH_TOKEN: ${{ secrets.BUTACA_GUIDE_WRITE_TOKEN }}
         run: |
@@ -115,6 +191,7 @@ jobs:
           PY
 
       - name: Desar l’última guia al repositori privat
+        if: steps.slot.outputs.needed != 'false'
         env:
           GH_TOKEN: ${{ secrets.BUTACA_GUIDE_WRITE_TOKEN }}
         shell: bash
