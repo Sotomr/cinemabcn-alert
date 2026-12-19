@@ -33,10 +33,22 @@
         <label for="cinema">Cinema</label>
         <select id="cinema"><option value="">Tots els cinemes</option></select>
       </div>
+      <div class="filterrow" id="order-filter">
+        <label for="order">Ordre</label>
+        <select id="order">
+          <option value="">Millor nota</option>
+          <option value="aviat">Comença aviat</option>
+        </select>
+      </div>
+      <div class="filterrow">
+        <label for="query">Pel·lícula</label>
+        <input id="query" type="search" placeholder="Cerca als set dies">
+      </div>
     </div>
     <section class="results" aria-labelledby="selected">
       <h2 id="selected"></h2>
       <p id="matches" class="muted" role="status"></p>
+      <p id="priority-warning" class="warning" role="status" hidden></p>
       <div id="films"></div>
     </section>
     <details id="coverage" hidden>
