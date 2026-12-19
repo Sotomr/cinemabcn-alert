@@ -46,3 +46,39 @@ def test_parse_experience_cartelera_minimal():
     assert len(films) == 1
     assert films[0].title == "TEST FILM"
     assert films[0].shows[0].datetime == "20260322 20:00"
+
+
+def test_new_year_headers_reset_the_previous_date():
+    soup = BeautifulSoup("""
+    <div class="lista-sesiones">
+      <div class="fch-format">31/12/2026</div>
+      <div class="sesiones-dia"><div class="grupo cont-ses"><div>22:00h</div></div></div>
+      <div class="fch-format">Fecha por confirmar</div>
+      <div class="sesiones-dia"><div class="grupo cont-ses"><div>23:00h</div></div></div>
+      <div class="fch-format">1/1/2027</div>
+      <div class="sesiones-dia"><div class="grupo cont-ses"><div>00:30h</div></div></div>
+    </div>
+    """, "lxml")
+    assert [show.datetime for show in _parse_shows_from_block(soup)] == [
+        "20261231 22:00", "20270101 00:30",
+    ]
+
+
+def test_keeps_original_title_and_screening_metadata_separate():
+    soup = BeautifulSoup("""
+    <div class="cartelera bloque50">
+      <div class="cartelera-titulo">
+        <div class="ver-ficha">DUNE: PARTE TRES (Proyección en Dolby Atmos, 4K y VOSE)</div>
+        <div class="ver-ficha">Dune: Part Three</div>
+      </div>
+      <div class="lista-sesiones">
+        <div class="fch-format">1/1/2027</div>
+        <div class="sesiones-dia"><div class="grupo cont-ses"><div>00:30h</div></div></div>
+      </div>
+    </div>
+    """, "lxml")
+    film, = _parse_experience_cartelera(soup, "https://phenomena-experience.com/")
+    assert film.title == "DUNE: PARTE TRES"
+    assert film.labels == ["Dune: Part Three"]
+    assert film.shows[0].language == "VOSE"
+    assert film.shows[0].projection_format == "Dolby Atmos, 4K"

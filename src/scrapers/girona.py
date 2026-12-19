@@ -5,6 +5,7 @@ import re
 from typing import List
 
 from models import Film, Show
+from utils import screening_language, split_screening_version
 
 from .base import BaseScraper
 
@@ -30,6 +31,7 @@ class GironaScraper(BaseScraper):
             title = (
                 h2.get("data-titulo", "").strip() or h2.get_text(strip=True)
             )
+            title, title_language = split_screening_version(title)
             if not title or len(title) < 2:
                 continue
 
@@ -37,33 +39,32 @@ class GironaScraper(BaseScraper):
             url = f"https://www.cinemesgirona.cat{href}" if href and not href.startswith("http") else href
 
             shows: List[Show] = []
-            seen_dt: set[str] = set()
-            for a in article.select(".pelicula a[title]"):
-                raw = a.get("title", "").strip()
-                m = re.match(r"^(\d{8})\s+(\d{2}:\d{2})$", raw)
-                if m:
-                    dt_str = f"{m.group(1)} {m.group(2)}"
-                    if dt_str not in seen_dt:
-                        seen_dt.add(dt_str)
-                        shows.append(Show(datetime=dt_str))
-
-            lang_spans = article.select(".pelicula span")
-            language = ""
-            for sp in lang_spans:
-                t = sp.get_text(strip=True).upper()
-                if t in ("VOSE", "VO", "VOSC", "CASTELLÀ", "CATALÀ"):
-                    language = t
-                    break
-            if language and language in ("VOSE", "VO", "VOSC"):
-                for sh in shows:
-                    sh.language = language
+            seen_dt: set[tuple[str, str | None]] = set()
+            for group in article.select(".pelicula"):
+                versions = set()
+                for span in group.select("span"):
+                    raw = span.get_text(" ", strip=True)
+                    version = screening_language(raw)
+                    if raw.upper() in {"CASTELLÀ", "CATALÀ"}:
+                        version = raw.upper()
+                    if version:
+                        versions.add(version)
+                language = next(iter(versions)) if len(versions) == 1 else title_language
+                for a in group.select("a[title]"):
+                    raw = a.get("title", "").strip()
+                    m = re.fullmatch(r"(\d{8})\s+(\d{2}:\d{2})", raw)
+                    if m:
+                        dt_str = f"{m[1]} {m[2]}"
+                        if (dt_str, language) not in seen_dt:
+                            seen_dt.add((dt_str, language))
+                            shows.append(Show(datetime=dt_str, language=language))
 
             norm_key = title.strip().lower()
             if norm_key in seen_titles:
                 existing = seen_titles[norm_key]
-                existing_dts = {s.datetime for s in existing.shows}
+                existing_dts = {(s.datetime, s.language) for s in existing.shows}
                 for s in shows:
-                    if s.datetime not in existing_dts:
+                    if (s.datetime, s.language) not in existing_dts:
                         existing.shows.append(s)
                 continue
 

@@ -9,13 +9,20 @@ class Show:
     datetime: str
     room: Optional[str] = None
     language: Optional[str] = None
+    ticket_url: str | None = None
+    projection_format: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        data = {
             "datetime": self.datetime,
             "room": self.room,
             "language": self.language,
         }
+        if self.ticket_url is not None:
+            data["ticket_url"] = self.ticket_url
+        if self.projection_format is not None:
+            data["projection_format"] = self.projection_format
+        return data
 
     @staticmethod
     def from_dict(d: dict[str, Any]) -> "Show":
@@ -23,6 +30,8 @@ class Show:
             datetime=d["datetime"],
             room=d.get("room"),
             language=d.get("language"),
+            ticket_url=d.get("ticket_url"),
+            projection_format=d.get("projection_format"),
         )
 
 

@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import List, Optional
 from zoneinfo import ZoneInfo
 
 from models import Film, Show
+from utils import screening_language
 
 from .base import BaseScraper
 
@@ -22,11 +23,11 @@ _ES_MONTHS = {
 }
 
 
-def _parse_day_from_header(soup) -> Optional[str]:
+def _parse_day_from_header(soup, start: date, end: date) -> Optional[str]:
     """Extract YYYYMMDD from 'Pases de Renoir Floridablanca para el Sábado 28 Marzo'."""
     for h5 in soup.select("h5"):
         text = h5.get_text(strip=True)
-        m = re.search(r"(\d{1,2})\s+(\w+)\s*$", text)
+        m = re.search(r"(\d{1,2})\s+(?:de\s+)?(\w+)(?:\s+(?:de\s+)?(\d{4}))?\s*$", text, re.I)
         if not m:
             continue
         day = int(m.group(1))
@@ -34,12 +35,14 @@ def _parse_day_from_header(soup) -> Optional[str]:
         month = _ES_MONTHS.get(month_name)
         if not month:
             continue
-        year = datetime.now(ZoneInfo("Europe/Madrid")).year
-        try:
-            d = date(year, month, day)
-            return d.strftime("%Y%m%d")
-        except ValueError:
-            continue
+        years = [int(m[3])] if m[3] else range(start.year, end.year + 1)
+        for year in years:
+            try:
+                d = date(year, month, day)
+            except ValueError:
+                continue
+            if start <= d <= end:
+                return d.strftime("%Y%m%d")
     return None
 
 
@@ -49,12 +52,15 @@ class RenoirScraper(BaseScraper):
     def fetch(self) -> List[Film]:
         from utils import fetch_soup
 
+        start = datetime.now(ZoneInfo("Europe/Madrid")).date()
         soup = fetch_soup(CARTELERA_URL)
-        date_str = _parse_day_from_header(soup)
+        return self._parse_cartelera(soup, start, start + timedelta(days=6))
+
+    def _parse_cartelera(self, soup, start: date, end: date) -> List[Film]:
+        date_str = _parse_day_from_header(soup, start, end)
         if not date_str:
-            today = datetime.now(ZoneInfo("Europe/Madrid")).date()
-            date_str = today.strftime("%Y%m%d")
-            logger.warning("Renoir: no se pudo parsear la fecha; usando hoy %s", date_str)
+            logger.warning("Renoir: no se pudo verificar la fecha de las sesiones")
+            return []
 
         films: List[Film] = []
         seen: dict[str, Film] = {}
@@ -70,15 +76,11 @@ class RenoirScraper(BaseScraper):
             href = title_a.get("href", "")
             url = f"{BASE}{href}" if href and not href.startswith("http") else href
 
-            version_text = block.get_text(" ", strip=True)
-            is_vo = bool(re.search(r"Versi[oó]n\s+Original", version_text, re.I))
-            if is_vo:
-                lang_m = re.search(
-                    r"Versi[oó]n\s+Original\s+(\w+)", version_text, re.I
-                )
-                lang = lang_m.group(1) if lang_m else "VO"
-            else:
-                lang = None
+            lang = next(
+                (version for node in block.select("small")
+                 if (version := screening_language(node.get_text(" ", strip=True)))),
+                None,
+            )
 
             shows: List[Show] = []
             for pase in block.select(".pase-cartelera"):
@@ -96,10 +98,11 @@ class RenoirScraper(BaseScraper):
             norm = title.strip().lower()
             if norm in seen:
                 existing = seen[norm]
-                existing_dts = {s.datetime for s in existing.shows}
+                existing_dts = {(s.datetime, s.language) for s in existing.shows}
                 for s in shows:
-                    if s.datetime not in existing_dts:
+                    if (s.datetime, s.language) not in existing_dts:
                         existing.shows.append(s)
+                        existing_dts.add((s.datetime, s.language))
                 continue
 
             film = Film(

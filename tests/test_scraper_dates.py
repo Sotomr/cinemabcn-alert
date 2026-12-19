@@ -1,0 +1,91 @@
+from datetime import date
+
+from bs4 import BeautifulSoup
+
+from scrapers.filmoteca import FilmotecaScraper, _detail_language
+from scrapers.girona import GironaScraper
+from scrapers.malda import _parse_malda_sessions
+from scrapers.renoir import RenoirScraper
+
+
+def test_filmoteca_uses_header_month_and_scopes_the_subtitle():
+    soup = BeautifulSoup("""
+        <div class="block-day">
+          <h2>Divendres 1 <span>de gener</span></h2>
+          <div class="card">
+            <div class="hour">17:00</div><div class="category">V.O.</div>
+            <div class="content-card">
+              <div class="titl"><a href="/web/ca/film/billy-elliot">Billy Elliot</a></div>
+              <div class="more-info"><div class="description mini_text-1">Stephen Daldry, 2000</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="hour">19:00</div>
+            <div class="content-card">
+              <div class="titl">Frágil Como o Mundo</div>
+              <div class="description mini_text-1">Frágil como el mundo</div>
+              <div class="more-info"><div class="description mini_text-1">Rita Azevedo Gomes, 2002</div></div>
+            </div>
+          </div>
+        </div>
+    """, "lxml")
+    billy, fragil = FilmotecaScraper()._parse_agenda(soup, date(2026, 12, 19))
+    assert billy.title == "Billy Elliot"
+    assert billy.labels == ["Stephen Daldry, 2000"]
+    assert billy.shows[0].datetime == "20270101 17:00"
+    assert billy.shows[0].language == "VO"
+    assert fragil.title == "Frágil Como o Mundo (Frágil como el mundo)"
+    assert fragil.labels == ["Rita Azevedo Gomes, 2002"]
+
+
+def test_filmoteca_reads_version_from_technical_metadata():
+    detail = BeautifulSoup("""
+        <div class="table-section">
+          <span class="table-section-title">Versió</span>
+          <span class="table-section-description">VOSC (Versió original amb subtítols en català)</span>
+        </div>
+    """, "lxml")
+    assert _detail_language(detail) == "VOSC"
+
+
+def test_renoir_dates_must_be_verified_in_the_requested_window():
+    listing = """
+        <div class="my-account-content">
+          <a href="/pelicula/test/">Test Film</a>
+          <small>Versión Original subtitulada a Castellano</small>
+          <div class="pase-cartelera">20:15</div>
+        </div>
+    """
+    start, end = date(2026, 12, 30), date(2027, 1, 5)
+    scraper = RenoirScraper()
+    assert scraper._parse_cartelera(BeautifulSoup(listing, "lxml"), start, end) == []
+    assert scraper._parse_cartelera(
+        BeautifulSoup("<h5>Pases de Renoir Floridablanca para el Sábado 9 enero</h5>" + listing, "lxml"),
+        start, end,
+    ) == []
+    soup = BeautifulSoup("<h5>Pases de Renoir Floridablanca para el Viernes 1 enero</h5>" + listing, "lxml")
+    film, = scraper._parse_cartelera(soup, start, end)
+    assert film.shows[0].datetime == "20270101 20:15"
+    assert film.shows[0].language == "VOSE"
+
+
+def test_malda_weekday_dates_already_roll_over():
+    shows = _parse_malda_sessions("SESIONES\nJu 31\n22:00h\nVi 1\n00:30h (VOE)", date(2026, 12, 31))
+    assert [(show.datetime, show.language) for show in shows] == [
+        ("20261231 22:00", None), ("20270101 00:30", "VOE"),
+    ]
+
+
+def test_girona_preserves_published_year_and_group_version(monkeypatch):
+    soup = BeautifulSoup("""
+        <article class="article-cartelera">
+          <h2><a href="/pelicula/test">Test Film</a></h2>
+          <div class="pelicula"><span>VOE</span><a title="20261231 22:00">Entrades</a></div>
+          <div class="pelicula"><span>Doblada</span><a title="20270101 00:30">Entrades</a></div>
+        </article>
+    """, "lxml")
+    monkeypatch.setattr("utils.fetch_soup", lambda _: soup)
+    film, = GironaScraper().fetch()
+    assert [(show.datetime, show.language) for show in film.shows] == [
+        ("20261231 22:00", "VOE"), ("20270101 00:30", "Doblada"),
+    ]

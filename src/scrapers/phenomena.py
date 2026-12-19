@@ -8,6 +8,7 @@ from typing import List
 from urllib.parse import urljoin
 
 from models import Film, Show
+from utils import screening_language, split_screening_version
 
 from .base import BaseScraper
 
@@ -28,8 +29,37 @@ DEFAULT_URLS = (
     "https://www.phenomena.cat/",
 )
 
-_DATE_DMY = re.compile(r"^(\d{2})/(\d{2})/(\d{4})$")
+_DATE_DMY = re.compile(r"^(\d{1,2})/(\d{1,2})/(\d{4})$")
 _TIME_H = re.compile(r"^(\d{1,2}):(\d{2})\s*h?\s*$", re.I)
+_PROJECTION = re.compile(r"\s*\(Proyecci[oó]n(?: en)?\s+([^()]*)\)\s*$", re.I)
+_VERSION_AND_FORMAT = re.compile(
+    r"\s+((?:VOSE|VOE|VOSC|VO)\s+y\s+(?:4K|3D|[37]0\s*mm|Dolby Atmos))$",
+    re.I,
+)
+
+
+def _parse_title(element) -> tuple[str, str, str | None, str | None]:
+    parts = element.select(":scope > .ver-ficha")
+    title = (parts[0] if parts else element).get_text(" ", strip=True)
+    original = parts[1].get_text(" ", strip=True) if len(parts) > 1 else ""
+    annotation = _PROJECTION.search(title) or _VERSION_AND_FORMAT.search(title)
+    if annotation:
+        title = title[:annotation.start()].rstrip()
+        description = annotation[1]
+        language = screening_language(description)
+        formats = [
+            part for part in re.split(r"\s*,\s*|\s+y\s+", description, flags=re.I)
+            if not screening_language(part)
+        ]
+        projection_format = ", ".join(formats) or None
+    else:
+        title, language = split_screening_version(title)
+        projection_format = None
+
+    parenthetical = re.search(r"\s*\(([^()]*)\)$", title)
+    if original and parenthetical and parenthetical[1].casefold() == original.casefold():
+        title = title[:parenthetical.start()].rstrip()
+    return title, original, language, projection_format
 
 
 def _parse_shows_from_block(block) -> List[Show]:
@@ -45,6 +75,7 @@ def _parse_shows_from_block(block) -> List[Show]:
             continue
         cls = node.get("class") or []
         if "fch-format" in cls:
+            current = None
             txt = node.get_text(strip=True)
             m = _DATE_DMY.match(txt)
             if m:
@@ -58,11 +89,13 @@ def _parse_shows_from_block(block) -> List[Show]:
             continue
         for ses in node.select(".grupo.cont-ses div"):
             raw = ses.get_text(strip=True)
-            tm = _TIME_H.match(raw.replace("h", "").strip())
+            tm = _TIME_H.fullmatch(raw)
             if not tm:
                 continue
             hh = tm.group(1).zfill(2)
             mm = tm.group(2)
+            if int(hh) > 23 or int(mm) > 59:
+                continue
             shows.append(Show(datetime=f"{current.strftime('%Y%m%d')} {hh}:{mm}"))
     return shows
 
@@ -75,7 +108,7 @@ def _parse_experience_cartelera(soup, base_url: str) -> List[Film]:
         tit_el = block.select_one(".cartelera-titulo")
         if not tit_el:
             continue
-        title = tit_el.get_text(" ", strip=True)
+        title, original, language, projection_format = _parse_title(tit_el)
         if not title or len(title) < 2:
             continue
 
@@ -88,6 +121,9 @@ def _parse_experience_cartelera(soup, base_url: str) -> List[Film]:
             url = href if href.startswith("http") else urljoin(base_url, href)
 
         shows = _parse_shows_from_block(block)
+        for show in shows:
+            show.language = language
+            show.projection_format = projection_format
         key = url or title.lower()
         if key in seen:
             continue
@@ -100,7 +136,7 @@ def _parse_experience_cartelera(soup, base_url: str) -> List[Film]:
                 url=url,
                 source_section="cartelera",
                 shows=shows,
-                labels=[],
+                labels=[original] if original and original.casefold() != title.casefold() else [],
             )
         )
     return out

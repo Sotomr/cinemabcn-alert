@@ -4,10 +4,11 @@ import concurrent.futures
 import json
 import re
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
+from zoneinfo import ZoneInfo
 
 import requests
 from bs4 import BeautifulSoup
@@ -18,6 +19,8 @@ CINEMA = "Espai Texas"
 AGENT = "ButacaBCN/1.0"
 MAX_PAGES = 30
 MAX_BYTES = 2_000_000
+MADRID = ZoneInfo("Europe/Madrid")
+VERSION = re.compile(r"VO(?:SE|SC|E|CAT)?|DOB\.\s*CAT|DOBLAD[AO]|DOBLAT", re.I)
 
 def film_url(href):
     parsed = urlsplit(urljoin(LISTING, href))
@@ -39,8 +42,24 @@ def list_details(html):
             break
     return result
 
+def screening_language(heading):
+    if not heading:
+        return None
+    version = heading.find_next(string=lambda value: value.strip() and heading not in value.parents)
+    if not version or not version.strip().startswith("/"):
+        return None
+    text = version.strip()[1:].strip()
+    if not text:
+        text = (version.find_next(string=lambda value: value.strip()) or "").strip()
+    if VERSION.fullmatch(text):
+        return "Doblada" if text.upper().startswith("DOBL") else text.upper()
+    return None
+
 def parse_detail(html, title, url, now, end):
     soup = BeautifulSoup(html, "html.parser")
+    heading = soup.select_one("main h1") or soup.select_one("h1")
+    language = screening_language(heading)
+    start_utc, end_utc = (bound.astimezone(timezone.utc) for bound in (now, end))
     found = {}
     for block in soup.select(".session"):
         date_el = block.select_one(".session-time.font-small")
@@ -54,15 +73,19 @@ def parse_detail(html, title, url, now, end):
             if raw == "00:00" or not re.fullmatch(r"\d{2}:\d{2}", raw):
                 continue
             try:
-                dt = datetime.strptime(dm[1] + " " + raw, "%d/%m/%y %H:%M").replace(tzinfo=now.tzinfo)
+                local_time = datetime.strptime(dm[1] + " " + raw, "%d/%m/%y %H:%M")
             except ValueError:
                 continue
-            if now <= dt < end:
-                found[dt] = {"cinema": CINEMA, "at": dt.isoformat(), "url": url,
-                             "language": None, "room": None, "source": "espai-texas-official"}
+            dt = local_time.replace(tzinfo=MADRID)
+            instant = dt.astimezone(timezone.utc)
+            # A wall time in the spring-forward gap has no corresponding session instant.
+            if instant.astimezone(MADRID).replace(tzinfo=None) != local_time:
+                continue
+            if start_utc <= instant < end_utc:
+                found[instant] = {"cinema": CINEMA, "at": dt.isoformat(), "url": url,
+                             "language": language, "room": None, "source": "espai-texas-official"}
     if not found:
         return None
-    heading = soup.select_one("main h1") or soup.select_one("h1")
     return {"title": (heading.get_text(" ", strip=True) if heading else title)[:160],
             "score": None, "source": "", "source_count": 0, "scores": {}, "links": {},
             "sessions": [found[t] for t in sorted(found)]}
@@ -108,9 +131,7 @@ def main():
         guide = json.loads(args.guide.read_text())
         now, end = [datetime.fromisoformat(guide[key]) for key in ("as_of", "before")]
     else:
-        from datetime import timedelta
-        from zoneinfo import ZoneInfo
-        now = datetime.now(ZoneInfo("Europe/Madrid"))
+        now = datetime.now(MADRID)
         end = now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=7)
     films = gather(now, end)
     count = sum(len(f["sessions"]) for f in films)

@@ -6,6 +6,7 @@ from datetime import datetime
 from urllib.parse import urljoin, urlsplit
 
 from models import Film, Show
+from utils import screening_language
 
 from .base import BaseScraper
 
@@ -131,13 +132,11 @@ def _parse_catalan_date(raw_date: str, raw_year: str) -> str | None:
 
 def _language(anchor) -> str | None:
     raw = anchor.get_text(" ", strip=True).upper()
-    if "VOSC" in raw or "SUB. CATAL" in raw:
+    if "SUB. CATAL" in raw:
         return "VOSC"
-    if "VOSE" in raw or "SUB. CASTELL" in raw:
+    if "SUB. CASTELL" in raw:
         return "VOSE"
-    if re.search(r"\bV\.?O\.?(?!\w)", raw):
-        return "VO"
-    return None
+    return screening_language(raw)
 
 
 def _parse_detail_shows(soup) -> tuple[list[Show], str]:
