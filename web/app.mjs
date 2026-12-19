@@ -197,7 +197,7 @@ function boot() {
   }
 
   function updateVenues() {
-    const {films,cinemas={},unavailable={}} = data;
+    const {films,cinemas={},unavailable={},coverage={}} = data;
     const entries = new Set([...Object.keys(cinemas),...Object.keys(unavailable)]);
     for (const film of films) for (const session of film.sessions) entries.add(session.cinema);
     for (const name of mandatory) {
@@ -214,7 +214,11 @@ function boot() {
       const count = cinemas[name];
       const message = Object.hasOwn(unavailable,name) ? 'Horaris no verificats: '+unavailable[name]
         : count > 0 ? count+' sessions verificades en l’actualització' : 'Cap horari confirmat';
-      el('venues').append(elem('li',name+' · '+message));
+      const last = coverage[name]?.last_published_day;
+      const until = last && Number.isFinite(Date.parse(last))
+        ? ' · horaris publicats fins '+new Date(last+'T12:00:00').toLocaleDateString('ca',{weekday:'long',day:'numeric',month:'numeric'})
+        : '';
+      el('venues').append(elem('li',name+' · '+message+until));
     }
     const warnings = priorityWarnings(cinemas,unavailable);
     el('priority-warning').hidden = !warnings.length;
@@ -256,6 +260,7 @@ function boot() {
       when.dateTime=session.at;
       line.append(when,elem('span',[session.cinema,session.room].filter(Boolean).join(' · '),'meta'));
       if (session.language) line.append(elem('span',session.language,'language'));
+      if (session.projection_format) line.append(elem('span',session.projection_format,'language'));
       for (const [url,label] of [[session.url,'Fitxa'],[session.ticket_url,'Entrades']]) {
         const href = bookingLink(url);
         if (!href) continue;

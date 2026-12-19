@@ -119,7 +119,9 @@ def build_guide(
             unique_sessions.add(dedupe)
             counts[film.cinema] = counts.get(film.cinema, 0) + 1
             item["sessions"].append(dict(title=title, cinema=film.cinema, at=stamp, url=qualified_url(film.url),
-                                         language=show.language, room=show.room, source=film.source_section))
+                                         language=show.language, room=show.room, source=film.source_section,
+                                         ticket_url=qualified_url(show.ticket_url) if show.ticket_url else None,
+                                         projection_format=show.projection_format))
     items = list(groups.values())
     for item in items:
         item["sessions"].sort(key=lambda s: (s["at"], s["cinema"]))
