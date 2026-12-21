@@ -93,6 +93,7 @@ def build_guide(
 ) -> dict:
     start, end = seven_days(now) if complete_week else window(now)
     groups: dict[tuple, dict] = {}
+    runtime_priorities: dict[tuple, int] = {}
     counts = dict.fromkeys(configured, 0)
     unique_sessions: set[tuple] = set()
     candidates = []
@@ -135,7 +136,10 @@ def build_guide(
                                             source_count=source_count, scores=scores, weights=weights,
                                             imdb_id=identifier, year=year, aliases=[],
                                             links=film_links(title, identifier), sessions=[],
-                                            poster_path=None, backdrop_path=None))
+                                            poster_path=None, backdrop_path=None, runtime_minutes=None))
+        if film.runtime_minutes is not None and film._runtime_priority > runtime_priorities.get(key, -1):
+            item["runtime_minutes"] = film.runtime_minutes
+            runtime_priorities[key] = film._runtime_priority
         if item["title"] != title and title not in item["aliases"]:
             item["aliases"].append(title)
         if not item["year"] and year:

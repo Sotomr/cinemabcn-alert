@@ -11,7 +11,7 @@ from bs4 import BeautifulSoup, NavigableString
 
 from models import Film, Show
 from utils import screening_language, split_screening_version
-from .base import BaseScraper
+from .base import BaseScraper, minutes_from_text
 
 BASE_URL = "https://www.filmoteca.cat"
 AGENDA_URL = f"{BASE_URL}/web/ca/view-agenda-mensual"
@@ -124,19 +124,23 @@ class FilmotecaScraper(BaseScraper):
                     original.labels = list(dict.fromkeys(original.labels + film.labels))
                 else:
                     grouped[film.url] = film
-        def fill_language(film: Film) -> None:
-            missing = [show for show in film.shows if not show.language]
-            if not missing:
-                return
+        def fill_details(film: Film) -> None:
             try:
-                language = _detail_language(fetch_soup(film.url, timeout=5, retries=1))
+                detail = fetch_soup(film.url, timeout=5, retries=1)
             except Exception:
                 # The monthly agenda already verified the screening.
                 return
-            for show in missing:
-                show.language = language
+            language = _detail_language(detail)
+            for show in film.shows:
+                show.language = show.language or language
+            for row in detail.select(".table-section"):
+                label = row.select_one(".table-section-title")
+                value = row.select_one(".table-section-description")
+                if label and value and label.get_text(strip=True).casefold() in {"durada", "duración"}:
+                    film.runtime_minutes = minutes_from_text(value.get_text(" ", strip=True))
+                    break
 
         films = list(grouped.values())
         with ThreadPoolExecutor(max_workers=4) as pool:
-            list(pool.map(fill_language, films))
+            list(pool.map(fill_details, films))
         return films

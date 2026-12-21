@@ -13,7 +13,7 @@ from typing import Dict, Optional
 import requests
 
 from imdb_identity import film_identity_hint, title_key
-from models import Film
+from models import Film, positive_minutes
 from ratings import imdb_id, is_composite_programme, set_tmdb_score
 from utils import DEFAULT_HEADERS
 
@@ -53,7 +53,7 @@ def sort_films_for_tmdb_priority(films: list[Film], tz_name: str) -> list[Film]:
     )
 
 # Nueva versión de caché si cambian criterios de confianza (evita notas viejas ★ 0.0)
-_CACHE_FILENAME = "tmdb_cache_v12.json"
+_CACHE_FILENAME = "tmdb_cache_v13.json"
 _MIN_VOTES = 10
 _PROJECTION = re.compile(r"\(\s*(?:proyecci[oó]n|projecci[oó])\b[^)]*\)", re.IGNORECASE)
 _SOURCE_YEAR = re.compile(r"[\[(](?:[^)\]]+,\s*)?((?:18|19|20)[0-9]{2})\s*[)\]]")
@@ -424,6 +424,7 @@ def enrich_films_with_ratings(
                 stored = {
                     "id":movie_id, "imdb_id":external,
                     "vote":detail.get("vote_average"), "votes":detail.get("vote_count"),
+                    "runtime":positive_minutes(detail.get("runtime")),
                     "poster_path":valid_artwork_path(detail.get("poster_path")) if verified_artwork else None,
                     "backdrop_path":valid_artwork_path(detail.get("backdrop_path")) if verified_artwork else None,
                 }
@@ -436,6 +437,7 @@ def enrich_films_with_ratings(
                 continue
             if external:
                 film.imdb_id = external
+            film.set_runtime(stored.get("runtime"), source="tmdb")
             film.poster_path = valid_artwork_path(stored.get("poster_path"))
             film.backdrop_path = valid_artwork_path(stored.get("backdrop_path"))
             if not collect_scores:

@@ -4,6 +4,12 @@ from dataclasses import dataclass, field
 from typing import Any, List, Optional
 
 
+def positive_minutes(value: object) -> int | None:
+    if isinstance(value, str) and value.isascii() and value.isdecimal() and len(value) <= 9:
+        value = int(value)
+    return value if type(value) is int and value > 0 else None
+
+
 @dataclass
 class Show:
     datetime: str
@@ -46,6 +52,14 @@ class Film:
     # Nota corta p. ej. "★ 7.4 TMDb" (opcional, desde API)
     rating: Optional[str] = None
     imdb_id: Optional[str] = None
+    runtime_minutes: int | None = None
+    _runtime_priority: int = field(default=0, init=False, repr=False, compare=False)
+
+    def set_runtime(self, value: object, *, source: str) -> None:
+        priority = {"cinema": 0, "tmdb": 1, "imdb": 2}[source]
+        if (minutes := positive_minutes(value)) is not None and priority >= self._runtime_priority:
+            self.runtime_minutes = minutes
+            self._runtime_priority = priority
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -57,6 +71,7 @@ class Film:
             "labels": list(self.labels),
             "rating": self.rating,
             "imdb_id": self.imdb_id,
+            "runtime_minutes": self.runtime_minutes,
         }
 
     @staticmethod
@@ -71,6 +86,7 @@ class Film:
             labels=list(d.get("labels") or []),
             rating=d.get("rating"),
             imdb_id=d.get("imdb_id"),
+            runtime_minutes=positive_minutes(d.get("runtime_minutes")),
         )
 
 

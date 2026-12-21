@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 from models import Film, Show
 from utils import fetch_soup, screening_language, split_screening_version
 
-from .base import BaseScraper
+from .base import BaseScraper, minutes_from_text
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +42,7 @@ class ZumzeigScraper(BaseScraper):
                 if films:
                     for f in films:
                         f.shows.sort(key=lambda s: s.datetime)
-                    _read_upcoming_versions(films, base)
+                    _read_upcoming_details(films, base)
                     logger.info(
                         "Zumzeig: %s películas con sesiones (fuente %s)",
                         len(films),
@@ -80,22 +80,30 @@ def _detail_language(soup) -> str | None:
     return None
 
 
-def _read_upcoming_versions(films: List[Film], base: str) -> None:
+def _read_upcoming_details(films: List[Film], base: str) -> None:
     today = datetime.now(ZoneInfo("Europe/Madrid")).date()
     start = today.strftime("%Y%m%d")
     end = (today + timedelta(days=6)).strftime("%Y%m%d")
     for film in films:
         if urlsplit(film.url).netloc != urlsplit(base).netloc:
             continue
-        if not any(start <= show.datetime[:8] <= end and not show.language for show in film.shows):
+        if not any(start <= show.datetime[:8] <= end for show in film.shows):
             continue
         try:
-            language = _detail_language(fetch_soup(film.url, timeout=5, retries=1))
+            detail = fetch_soup(film.url, timeout=5, retries=1)
         except Exception as exc:
             logger.debug("Zumzeig: no se pudo leer la versión de %s: %s", film.url, exc)
             continue
+        language = _detail_language(detail)
         for show in film.shows:
             show.language = show.language or language
+        for element in detail.select(".rowcontent p"):
+            # Some details omit closing paragraph tags. Read only this paragraph's text.
+            raw = " ".join(element.find_all(string=True, recursive=False))
+            label, _, value = raw.partition(":")
+            if label.strip().casefold() in {"durada", "duración"}:
+                film.runtime_minutes = minutes_from_text(value)
+                break
 
 
 def _parse_calendar(soup, base_url: str) -> List[Film]:

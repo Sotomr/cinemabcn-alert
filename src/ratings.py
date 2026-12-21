@@ -9,7 +9,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from imdb_identity import match_imdb_ids
+from imdb_identity import load_imdb_runtimes, match_imdb_ids
 from models import Film
 
 logger = logging.getLogger(__name__)
@@ -135,23 +135,39 @@ def identify_films_with_imdb(
     data_dir: Path,
     imdb_basics_path: Path | None = None,
     imdb_akas_path: Path | None = None,
-) -> None:
+) -> set[str]:
+    films = list(films)
     unresolved = []
+    known_ids = set()
     for film in films:
         if is_composite_programme(film.title):
             continue
         if identity := imdb_id(film):
             film.imdb_id = identity
+            known_ids.add(identity)
         else:
             unresolved.append(film)
+    runtimes = {}
     external_ids = match_imdb_ids(
         unresolved,
         imdb_basics_path or data_dir / "title.basics.tsv.gz",
         imdb_akas_path or data_dir / "title.akas.tsv.gz",
+        known_ids=known_ids, runtimes=runtimes,
     )
     for film in unresolved:
         if id(film) in external_ids:
             film.imdb_id = external_ids[id(film)]
+    for film in films:
+        film.set_runtime(runtimes.get(imdb_id(film)), source="imdb")
+    return known_ids | set(external_ids.values())
+
+
+def enrich_imdb_runtimes(films: Iterable[Film], data_dir: Path, already_checked: set[str]) -> None:
+    # TMDb may establish an IMDb ID after the title.basics identity pass.
+    late = [(film, identity) for film in films if (identity := imdb_id(film)) and identity not in already_checked]
+    runtimes = load_imdb_runtimes(data_dir / "title.basics.tsv.gz", {identity for _, identity in late})
+    for film, identity in late:
+        film.set_runtime(runtimes.get(identity), source="imdb")
 
 
 def enrich_films_with_external_ratings(

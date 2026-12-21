@@ -2,13 +2,16 @@ from __future__ import annotations
 
 import logging
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from urllib.parse import urljoin, urlsplit
+
+from bs4 import BeautifulSoup
 
 from models import Film, Show
 from utils import screening_language
 
-from .base import BaseScraper
+from .base import BaseScraper, fetch_public_html, published_runtime
 
 logger = logging.getLogger(__name__)
 BASE = "https://barcelona.cines-verdi.com"
@@ -49,12 +52,10 @@ class VerdiScraper(BaseScraper):
     cinema_name = "Verdi"
 
     def fetch(self) -> list[Film]:
-        from utils import fetch_soup
-
         stubs: list[tuple[str, str]] = []
         for url in CARTELERA_URLS:
             try:
-                soup = fetch_soup(url, timeout=12, retries=1)
+                soup = BeautifulSoup(fetch_public_html(url, timeout=12), "html.parser")
             except Exception as exc:
                 logger.warning("Verdi: error llegint %s (%s)", url, type(exc).__name__)
                 continue
@@ -66,26 +67,33 @@ class VerdiScraper(BaseScraper):
         if not stubs:
             raise RuntimeError("Verdi: cartellera sense fitxes de pel·lícules verificables")
 
-        films = []
-        blocked_details = False
-        for title, detail_url in stubs:
+        def fetch_detail(stub: tuple[str, str]) -> Film | None:
+            title, detail_url = stub
             try:
-                detail = fetch_soup(detail_url, timeout=10, retries=1)
+                detail = BeautifulSoup(fetch_public_html(detail_url, timeout=10), "html.parser")
             except Exception as exc:
                 logger.warning("Verdi: error llegint %s (%s)", detail_url, type(exc).__name__)
-                continue
+                return None
             if _blocked(detail):
-                blocked_details = True
-                break
+                logger.warning("Verdi: verificació d'accés a %s", detail_url)
+                return None
             shows, _ = _parse_detail_shows(detail)
             if not shows:
-                continue
-            films.append(Film(self.cinema_name, title, detail_url, "cartellera", shows))
+                return None
+            film = Film(self.cinema_name, title, detail_url, "cartellera", shows,
+                        runtime_minutes=published_runtime(detail))
+            for label in detail.select("dl dt"):
+                if label.get_text(strip=True).casefold() in {"títol original", "título original"}:
+                    if value := label.find_next_sibling("dd"):
+                        original = value.get_text(" ", strip=True)
+                        film._source_titles = (original, f"{title} ({original})")
+                    break
+            return film
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            films = [film for film in pool.map(fetch_detail, stubs) if film]
         if not films:
-            reason = "verificació d'accés a les fitxes" if blocked_details else "fitxes sense horaris verificables"
-            raise RuntimeError(f"Verdi: {reason}")
-        if blocked_details:
-            logger.warning("Verdi: cobertura parcial; el web ha demanat verificació d'accés")
+            raise RuntimeError("Verdi: fitxes sense horaris verificables")
         logger.info("Verdi: %d fitxes amb sessions de %d trobades", len(films), len(stubs))
         return films
 
@@ -170,5 +178,7 @@ def _parse_detail_shows(soup) -> tuple[list[Show], str]:
             continue
         date_time_str = date_time.strftime("%Y%m%d %H:%M")
         lang = _language(node)
-        shows.setdefault((date_time_str, lang), Show(date_time_str, language=lang))
+        ticket = node["href"] if host == "verdibcn.admit-one.eu" and node["href"].startswith("https://verdibcn.admit-one.eu/") else None
+        show = shows.setdefault((date_time_str, lang), Show(date_time_str, language=lang))
+        show.ticket_url = show.ticket_url or ticket
     return sorted(shows.values(), key=lambda show: show.datetime), ""

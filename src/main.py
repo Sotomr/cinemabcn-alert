@@ -14,11 +14,14 @@ from zoneinfo import ZoneInfo
 from config import load_settings
 from models import Film
 from notifier import require_private_chat, send_telegram_messages
-from ratings import enrich_films_with_external_ratings, identify_films_with_imdb
+from ratings import enrich_films_with_external_ratings, enrich_imdb_runtimes, identify_films_with_imdb
 from scrapers.cartelera_cines import CarteleraCinesScraper
 from scrapers.filmoteca import FilmotecaScraper
 from scrapers.girona import GironaScraper
+from scrapers.merged import merge_venue_films
+from scrapers.mooby_balmes import MoobyBalmesScraper
 from scrapers.phenomena import PhenomenaScraper
+from scrapers.verdi import VerdiScraper
 from scrapers.zumzeig import ZumzeigScraper
 from storage import load_snapshot
 from tmdb_ratings import enrich_films_with_ratings
@@ -114,10 +117,10 @@ def main() -> int:
     week_start, week_end = seven_days(now)
     options = dict(start=week_start.date(), end=(week_end - timedelta(days=1)).date())
     scrapers = [
-        CarteleraCinesScraper("Verdi", **options), PhenomenaScraper(),
-        CarteleraCinesScraper("Mooby Balmes", **options), FilmotecaScraper(**options),
+        VerdiScraper(), PhenomenaScraper(), MoobyBalmesScraper(), FilmotecaScraper(**options),
         ZumzeigScraper(), GironaScraper(**options),
     ]
+    supplemental = [CarteleraCinesScraper(cinema, **options) for cinema in ("Verdi", "Mooby Balmes")]
     configured = [s.cinema_name for s in scrapers]
     fetched_at = {}
     films: list[Film] = []
@@ -128,22 +131,28 @@ def main() -> int:
         films = [f for f in snapshot.films if f.cinema in configured]
         fetched_at = dict.fromkeys(configured, snapshot.fetched_at)
     else:
-        with ThreadPoolExecutor(max_workers=len(scrapers)) as pool:
-            for name, result, stamp in pool.map(_fetch, scrapers):
+        sources = scrapers + supplemental
+        with ThreadPoolExecutor(max_workers=len(sources)) as pool:
+            results = list(pool.map(_fetch, sources))
+        additional = []
+        for i, (name, result, stamp) in enumerate(results):
+            if name not in fetched_at or (stamp and stamp > (fetched_at[name] or "")):
                 fetched_at[name] = stamp
-                films.extend(result)
+            (films if i < len(scrapers) else additional).extend(result)
+        films = merge_venue_films(films, additional)
     target = [f for f in films if any(
         t is not None and week_start <= t < week_end
         for t in (session_time(s.datetime, now) for s in f.shows)
     )]
     ratings_data = args.ratings_data or settings.data_dir
     if not args.from_snapshot or args.ratings_data:
-        identify_films_with_imdb(target, data_dir=ratings_data)
+        checked_ids = identify_films_with_imdb(target, data_dir=ratings_data)
     if not args.from_snapshot:
         enrich_films_with_ratings(
             target, settings.tmdb_api_key, data_dir=settings.data_dir,
             max_films=settings.tmdb_max_films, min_votes=settings.tmdb_min_votes, collect_scores=args.ratings_data is not None,
         )
+        enrich_imdb_runtimes(target, ratings_data, checked_ids)
     if not args.from_snapshot or args.ratings_data:
         enrich_films_with_external_ratings(target, data_dir=ratings_data, resolve_ids=False)
 

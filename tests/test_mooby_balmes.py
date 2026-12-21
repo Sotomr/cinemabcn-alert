@@ -107,11 +107,46 @@ def test_structured_fallback_excludes_wrong_venue_and_date_only():
 
 def test_unavailable_source_raises_instead_of_silently_returning_empty(monkeypatch):
     import pytest
-    from types import SimpleNamespace
     from scrapers.mooby_balmes import MoobyBalmesScraper
 
-    monkeypatch.setattr("requests.get", lambda *args, **kwargs: SimpleNamespace(
-        text='<meta http-equiv="refresh" content="0;/.well-known/sgcaptcha/">'
-    ))
+    monkeypatch.setattr("scrapers.mooby_balmes.fetch_public_html", lambda *args, **kwargs:
+                        '<meta http-equiv="refresh" content="0;/.well-known/sgcaptcha/">')
     with pytest.raises(RuntimeError, match="verificació"):
         MoobyBalmesScraper().fetch()
+
+
+def test_official_weekend_presales_use_the_venue_and_booking_template():
+    from collections import Counter
+
+    from scrapers.mooby_balmes import MoobyBalmesScraper
+
+    html = (Path(__file__).parent / "fixtures/mooby_balmes.html").read_text()
+    film, = MoobyBalmesScraper().parse(html)
+    assert film.title == "Puedes verlo todo"
+    assert film.imdb_id == "tt45368240"
+    assert film.runtime_minutes == 174
+    assert film.url == "https://www.moobycinemas.com/puedes-verlo-todo"
+    assert Counter(show.datetime[:8] for show in film.shows) == {"20261225": 2, "20261226": 3, "20261227": 4}
+    assert all(show.language == "VOSE" for show in film.shows)
+    assert film.shows[0].ticket_url == "https://moobycinemas-balmes.admit-one.eu/?p=tickets&perfCode=190210&language=cat&theatre=29"
+
+
+def test_supplement_fills_gaps_without_replacing_official_details():
+    from models import Show
+    from scrapers.merged import merge_venue_films
+
+    official = Film("Mooby Balmes", "Puedes verlo todo", "", "official", [
+        Show("20261225 18:00", room="SALA 05", language="VOSE", ticket_url="https://official.test/session"),
+    ])
+    official._source_titles = ("You Can See Everything",)
+    fallback = Film("Mooby Balmes", "You Can See Everything", "", "CarteleraCines.es", [
+        Show("2026-12-25T18:00:00+01:00", language="V.O.S.E.", ticket_url="https://fallback.test/session"),
+        Show("2026-12-25T18:00:00+01:00", language="Doblada"),
+        Show("2026-12-25T21:00:00+01:00"),
+    ])
+    merged = merge_venue_films([official], [fallback])
+    assert len(merged) == 2
+    assert merged[0].shows[0].ticket_url == "https://official.test/session"
+    assert merged[0].shows[0].language == "VOSE"
+    assert len(merged[1].shows) == 2
+    assert len(fallback.shows) == 3

@@ -6,10 +6,10 @@ import logging
 import re
 import unicodedata
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Iterator, Set
 from pathlib import Path
 
-from models import Film
+from models import Film, positive_minutes
 
 logger = logging.getLogger(__name__)
 _ID = re.compile(r"tt[0-9]{7,12}\Z")
@@ -98,19 +98,45 @@ def film_identity_hint(film: Film) -> tuple[tuple[str, ...], int | None]:
     return keys,year
 
 
-def _rows(path: Path, fields: tuple[str, ...]) -> Iterator[tuple[str, ...]]:
+def _rows(path: Path, fields: tuple[str, ...], *, optional: tuple[str, ...] = ()) -> Iterator[tuple[str, ...]]:
     opener = gzip.open if path.suffix==".gz" else open
     with opener(path,"rt",encoding="utf-8-sig",newline="") as stream:
         header = stream.readline().rstrip("\r\n").split("\t")
         indices = tuple(header.index(field) for field in fields)
         max_index = max(indices)
+        optional_indices = tuple(header.index(field) if field in header else -1 for field in optional)
         for line in stream:
             parts = line.rstrip("\r\n").split("\t")
             if len(parts)>max_index:
-                yield tuple(parts[index] for index in indices)
+                required = tuple(parts[index] for index in indices)
+                if optional_indices:
+                    required += tuple(parts[index] if 0 <= index < len(parts) else "" for index in optional_indices)
+                yield required
 
 
-def match_imdb_ids(films: list[Film], basics: Path, akas: Path) -> dict[int,str]:
+def load_imdb_runtimes(basics: Path, ids: Set[str]) -> dict[str, int]:
+    if not ids or not basics.is_file():
+        return {}
+    pending = set(ids)
+    runtimes = {}
+    try:
+        for ident, runtime in _rows(basics, ("tconst",), optional=("runtimeMinutes",)):
+            if ident in pending:
+                pending.remove(ident)
+                if minutes := positive_minutes(runtime):
+                    runtimes[ident] = minutes
+                if not pending:
+                    break
+    except (OSError, EOFError, ValueError, UnicodeError) as exc:
+        logger.warning("IMDb: no s'han pogut llegir les durades del catàleg (%s)", type(exc).__name__)
+        return {}
+    return runtimes
+
+
+def match_imdb_ids(
+    films: list[Film], basics: Path, akas: Path, *,
+    known_ids: Set[str] = frozenset(), runtimes: dict[str, int] | None = None,
+) -> dict[int,str]:
     """Match only a unique movie/short across primary titles and eligible aliases.
 
     Index all plausible identities, even unrated ones, before looking up scores.
@@ -120,19 +146,25 @@ def match_imdb_ids(films: list[Film], basics: Path, akas: Path) -> dict[int,str]
     hints = {id(film):film_identity_hint(film) for film in films}
     requested = {key for keys,_ in hints.values() for key in keys}
     if not requested or not basics.is_file() or not akas.is_file():
+        if runtimes is not None:
+            runtimes.update(load_imdb_runtimes(basics, known_ids))
         return {}
     # Cheap length gate before Unicode normalization. NFKD can expand a few
     # characters, so only gate implausibly short values or extremely long ones.
     max_title = max(map(len,requested))*4+16
     aliases: dict[str,set[str]] = defaultdict(set)
     candidates: dict[str,dict[str,int|None]] = defaultdict(dict)
+    found_runtimes = {}
     try:
         for ident,title,region,language,is_original in _rows(akas,("titleId","title","region","language","isOriginalTitle")):
             if region not in _FAST_ALIASES or (region=="\\N" and language not in {"ca","es"} and is_original!="1"):
                 continue
             if len(title) <= max_title and (key := title_key(title)) in requested and _ID.fullmatch(ident):
                 aliases[ident].add(key)
-        for ident,kind,primary,original,adult,year in _rows(basics,("tconst","titleType","primaryTitle","originalTitle","isAdult","startYear")):
+        fields = ("tconst","titleType","primaryTitle","originalTitle","isAdult","startYear")
+        for ident,kind,primary,original,adult,year,runtime in _rows(basics, fields, optional=("runtimeMinutes",)):
+            if runtimes is not None and ident in known_ids and (minutes := positive_minutes(runtime)):
+                found_runtimes[ident] = minutes
             if kind not in {"movie","short","tvMovie"} or adult!="0" or not _ID.fullmatch(ident):
                 continue
             keys = aliases.get(ident,set()).copy()
@@ -140,11 +172,15 @@ def match_imdb_ids(films: list[Film], basics: Path, akas: Path) -> dict[int,str]
                 if len(title) <= max_title and (key := title_key(title)) in requested:
                     keys.add(key)
             if keys:
+                if runtimes is not None and (minutes := positive_minutes(runtime)):
+                    found_runtimes[ident] = minutes
                 release = int(year) if re.fullmatch(r"[0-9]{4}",year) else None
                 for key in keys:
                     candidates[key][ident]=release
     except (OSError, EOFError, ValueError, UnicodeError) as exc:
         logger.warning("IMDb: no s'han pogut resoldre els títols del catàleg (%s)", exc)
+        if runtimes is not None:
+            runtimes.update(load_imdb_runtimes(basics, known_ids))
         return {}
     result = {}
     by_identity = {id(film): film for film in films}
@@ -158,4 +194,8 @@ def match_imdb_ids(films: list[Film], basics: Path, akas: Path) -> dict[int,str]
             result[film_id] = next(iter(unique))
         elif hits:
             by_identity[film_id]._imdb_identity_ambiguous = True
+    if runtimes is not None:
+        for ident in known_ids | set(result.values()):
+            if ident in found_runtimes:
+                runtimes[ident] = found_runtimes[ident]
     return result

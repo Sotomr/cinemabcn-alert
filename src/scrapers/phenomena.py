@@ -3,14 +3,16 @@ from __future__ import annotations
 import logging
 import os
 import re
-from datetime import date
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timedelta
 from typing import List
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
+from zoneinfo import ZoneInfo
 
 from models import Film, Show
 from utils import screening_language, split_screening_version
 
-from .base import BaseScraper
+from .base import BaseScraper, minutes_from_text
 
 logger = logging.getLogger(__name__)
 
@@ -218,6 +220,24 @@ class PhenomenaScraper(BaseScraper):
                 soup = fetch_soup(base)
                 films = _parse_experience_cartelera(soup, base)
                 if films:
+                    today = datetime.now(ZoneInfo("Europe/Madrid")).date()
+                    start, end = today.strftime("%Y%m%d"), (today + timedelta(days=6)).strftime("%Y%m%d")
+                    def fill_runtime(film: Film) -> None:
+                        if urlsplit(film.url).netloc != urlsplit(base).netloc or not any(
+                            start <= show.datetime[:8] <= end for show in film.shows
+                        ):
+                            return
+                        try:
+                            detail = fetch_soup(film.url, timeout=5, retries=1)
+                        except Exception:
+                            return
+                        for label in detail.select(".ficha-informacion-etiqueta b"):
+                            if label.get_text(strip=True).rstrip(":").casefold() == "duración":
+                                if value := label.find_next_sibling("span"):
+                                    film.runtime_minutes = minutes_from_text(value.get_text(strip=True))
+                                return
+                    with ThreadPoolExecutor(max_workers=4) as pool:
+                        list(pool.map(fill_runtime, films))
                     with_shows = sum(1 for f in films if f.shows)
                     logger.info(
                         "Phenomena: %s películas (%s con sesiones) — %s",

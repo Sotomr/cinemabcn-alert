@@ -48,9 +48,33 @@ def test_access_challenge_does_not_try_second_route(monkeypatch):
 
     def fetch(url, **kwargs):
         attempted.append(url)
-        return soup('<meta http-equiv="refresh" content="0;/.well-known/sgcaptcha/?r=%2Fcartellera">')
+        return '<meta http-equiv="refresh" content="0;/.well-known/sgcaptcha/?r=%2Fcartellera">'
 
-    monkeypatch.setattr("utils.fetch_soup", fetch)
+    monkeypatch.setattr("scrapers.verdi.fetch_public_html", fetch)
     with pytest.raises(RuntimeError, match="verificació"):
         VerdiScraper().fetch()
     assert len(attempted) == 1
+
+
+def test_real_verdi_detail_preserves_weekend_tickets_and_runtime(monkeypatch):
+    detail = (Path(__file__).parent / "fixtures/verdi_puedes_verlo_todo.html").read_text()
+    listing = '<main><a href="/puedes-verlo-todo"><h2>Puedes verlo todo</h2></a></main>'
+    monkeypatch.setattr("scrapers.verdi.fetch_public_html",
+                        lambda url, **kwargs: listing if url.endswith("/cartellera") else detail)
+    film, = VerdiScraper().fetch()
+    assert film.runtime_minutes == 174
+    assert [show.datetime for show in film.shows] == ["20261225 18:35", "20261226 18:35", "20261227 18:35"]
+    assert all(show.language == "VOSE" for show in film.shows)
+    assert film.shows[0].ticket_url == "https://verdibcn.admit-one.eu/seats/223122/"
+
+
+def test_real_verdi_special_is_included_from_the_official_listing(monkeypatch):
+    detail = (Path(__file__).parent / "fixtures/verdi_special.html").read_text()
+    listing = '<main><a href="/sessio-teta-fatherland"><h2>Sessió Teta: Fatherland</h2></a></main>'
+    monkeypatch.setattr("scrapers.verdi.fetch_public_html",
+                        lambda url, **kwargs: listing if url.endswith("/cartellera") else detail)
+    film, = VerdiScraper().fetch()
+    assert film.title == "Sessió Teta: Fatherland"
+    show, = film.shows
+    assert (show.datetime, show.language) == ("20261227 11:30", "VOSE")
+    assert show.ticket_url == "https://verdibcn.admit-one.eu/seats/223109/"

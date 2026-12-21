@@ -52,6 +52,8 @@ def test_coverage_uses_parsed_guide_dates_and_logs_partial_delivery(monkeypatch,
 
     monkeypatch.setattr(main, "datetime", FrozenClock)
     monkeypatch.setattr(main, "CarteleraCinesScraper", scraper)
+    monkeypatch.setattr(main, "MoobyBalmesScraper", lambda: scraper("Mooby Balmes"))
+    monkeypatch.setattr(main, "VerdiScraper", lambda: scraper("Verdi"))
     monkeypatch.setattr(main, "PhenomenaScraper", lambda: scraper("Phenomena"))
     monkeypatch.setattr(main, "FilmotecaScraper", lambda **options: scraper("Filmoteca", **options))
     monkeypatch.setattr(main, "GironaScraper", lambda **options: scraper("Cinemes Girona", **options))
