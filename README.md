@@ -1,72 +1,156 @@
-# Cinema BCN
+# Butaca BCN
 
-Cartellera setmanal personal en català. La web mostra **avui i els sis dies següents** i
-permet filtrar per dia i cinema. L’avís de Telegram destaca només les sessions
-**futures** i s’envia **els dilluns i dijous**. No cal instal·lar una app de
-l’App Store: la web es pot afegir a la pantalla d’inici quan està allotjada per
-HTTPS.
+**Butaca BCN** és una cartellera personal, en català, dels cinemes de Barcelona
+que projecten en versió original. Respon una pregunta senzilla: *què val la pena
+veure avui, i on i a quina hora?*
 
-## Cinemes, verificació i notes
+- Mostra **avui i els sis dies següents**, amb les sessions que cada cinema ha
+  publicat, ordenades per nota.
+- Per a cada pel·lícula: nota (IMDb, amb TMDb com a complement), **durada**,
+  versió (VOSE, VOE…), format de projecció i enllaç d’entrades quan el cinema
+  els publica.
+- Si obres una pel·lícula des d’un dia concret, veus **només els horaris
+  d’aquell dia**; «Veure tota la setmana» desplega la resta.
+- Es pot cercar un títol a tota la setmana o filtrar per cinema.
+- Cada dilluns i dijous envia un **resum per Telegram** amb les millors sessions
+  que encara no han començat.
 
-- **Verdi** i **Mooby Balmes** són imprescindibles. Si no es poden verificar,
-  la web els marca explícitament i l’avís no presenta el rànquing com a complet.
-- Verdi i Balmes consulten la [interfície pública de CarteleraCines.es](https://www.carteleracines.es/mcp_server.php) amb els identificadors exactes de cada sala. La font pot publicar només una part de la setmana.
-- Completen la selecció **Phenomena**, **Filmoteca**, **Zumzeig** i **Cinemes Girona**.
-- Cada sessió porta l’hora de Barcelona. S’hi afegeixen la versió, el format i
-  l’enllaç d’entrades quan la font els publica. La guia indica fins a quin dia
-  s’han confirmat horaris per a cada cinema.
-- La web editorial i Telegram ordenen per nota d’IMDb. Els workflows que
-  executen el generador amb `--ratings-data` reben també la nota de TMDb si
-  té almenys 10 vots. Si totes dues fonts confirmen la mateixa identitat,
-  la guia inclou la nota combinada (70% IMDb i 30% TMDb).
-- IMDb es llegeix del seu dataset oficial per a ús personal i no comercial.
-  Es comproven el títol, l’any si consta i els àlies oficials. Els programes
-  amb diverses obres conserven els horaris i es mostren sense nota.
+## Tenir l’app al mòbil
 
-No afegeixis les teves dades privades o datasets comercials al repositori.
-La publicació de notes en una web accessible per tercers requereix els permisos
-de les fonts; l’avís privat i una web pública no tenen la mateixa llicència.
+L’app és una web privada allotjada a **ChatGPT Sites**. No cal instal·lar res de
+l’App Store ni de Google Play: s’afegeix a la pantalla d’inici i s’obre a
+pantalla completa, com una app.
 
-## Provar-ho
+**iPhone (Safari)**
+
+1. Obre l’adreça de l’app a **Safari** i inicia la sessió amb el teu compte de
+   ChatGPT (només hi té accés el propietari).
+2. Toca el botó **Compartir** (el quadrat amb la fletxa cap amunt).
+3. Tria **Afegir a la pantalla d’inici** i confirma amb **Afegir**.
+
+**Android (Chrome)**
+
+1. Obre l’adreça de l’app a **Chrome** i inicia la sessió amb el teu compte de
+   ChatGPT.
+2. Toca el menú **⋮** de dalt a la dreta.
+3. Tria **Afegir a la pantalla d’inici** (o **Instal·lar l’aplicació**).
+
+La cartellera s’actualitza sola cada dia. Si després d’un canvi continues veient
+la versió antiga, tanca l’app del tot i torna-la a obrir.
+
+> L’adreça de l’app no és en aquest repositori perquè el repositori és públic i
+> l’app conté notes d’ús personal. La trobaràs a ChatGPT Sites, al projecte
+> *Butaca BCN*.
+
+## Com funciona
+
+```
+Webs dels cinemes ──► generador (Python, GitHub Actions) ──► guide.json privat ──► app a ChatGPT Sites
+                                   │
+                                   └──► resum per Telegram (dilluns i dijous)
+```
+
+1. **Recollida.** El generador (`src/main.py`) llegeix la cartellera de cada
+   cinema. Només hi surten sessions que el cinema ha publicat: no s’inventen
+   dates, horaris ni durades.
+2. **Identificació i notes.** Cada títol s’identifica amb el
+   [dataset no comercial d’IMDb](https://developer.imdb.com/non-commercial-datasets/)
+   (títol, any i títols alternatius oficials) i, si cal, amb TMDb. D’aquí
+   surten la nota i la durada.
+3. **Publicació privada.** El workflow `private-guide.yml` desa `guide.json` en
+   una *release* del repositori **privat** `butaca-bcn-guide`. L’app de ChatGPT
+   Sites el llegeix d’allà.
+4. **Avís.** El workflow `cinema-alerts.yml` prepara el resum i l’envia per
+   Telegram els dilluns i dijous.
+
+### Quan s’actualitza
+
+| Què | Quan (hora de Barcelona) |
+|---|---|
+| Cartellera de l’app | cada dia a les **8:15** i a les **15:35**, amb reintents a les 9:07 i les 16:17 si l’actualització anterior no ha arribat o li falten Verdi o Balmes |
+| Resum de Telegram | **dilluns i dijous a les 8:00**; si l’execució arriba tard, s’envia igualment dins de les 36 hores següents, i mai dues vegades |
+
+## Cinemes
+
+| Cinema | D’on surten els horaris |
+|---|---|
+| **Verdi** | cartellera oficial, completada amb CarteleraCines |
+| **Mooby Balmes** | cartellera oficial, completada amb CarteleraCines |
+| **Phenomena** | cartellera oficial |
+| **Filmoteca de Catalunya** | agenda oficial |
+| **Zumzeig** | cartellera oficial |
+| **Cinemes Girona** | cartellera oficial |
+| **Espai Texas** | cartellera oficial |
+
+**Verdi** i **Mooby Balmes** són imprescindibles. Si no es poden verificar, l’app
+ho avisa de manera visible i el resum de Telegram indica que la cobertura és
+parcial, però continua mostrant les sessions dels altres cinemes. Per a cada
+cinema, l’app indica fins a quin dia hi ha horaris publicats.
+
+## Notes i durada
+
+- La nota principal és la d’**IMDb**. Quan IMDb i TMDb confirmen la mateixa
+  pel·lícula, s’hi afegeix la de TMDb (70% IMDb i 30% TMDb). Una nota només de
+  TMDb compta si té almenys 10 vots i queda per sota de les notes que
+  confirmen diverses fonts.
+- Per evitar confusions entre pel·lícules amb el mateix títol (remakes,
+  traduccions), es comproven l’any i els títols alternatius oficials.
+- Les sessions dobles i els programes de curts conserven els horaris, però es
+  mostren sense nota.
+- La **durada** surt d’IMDb; si no hi és, de TMDb o de la cartellera del
+  cinema. Si cap font la publica, no es mostra.
+
+IMDb es fa servir per a ús personal i no comercial. No afegeixis dades
+privades ni datasets comercials al repositori, i no publiquis les notes en una
+web oberta: l’ús privat i una web pública no tenen la mateixa llicència.
+
+Information courtesy of [IMDb](https://www.imdb.com) (https://www.imdb.com). Used with permission.
+
+## Per a desenvolupadors
 
 Amb Python 3.11+:
 
 ```sh
 python -m pip install -r requirements.txt
 python -m pytest -q
+node --test web/
+```
+
+Reproduir una cartellera desada, sense xarxa i sense enviar res:
+
+```sh
 python src/main.py --from-snapshot data/latest_snapshot.json --at 2026-12-08T17:00:00+01:00
 ```
 
-L’última ordre és una **reproducció històrica**, no accedeix a les webs ni envia
-res a Telegram. Per provar la consulta real sense notificacions:
+Consultar les webs reals sense enviar res a Telegram:
 
 ```sh
-SKIP_TELEGRAM=1 python src/main.py
+SKIP_TELEGRAM=1 python src/main.py --ratings-data /ruta/privada/imdb --output /tmp/butaca
 ```
 
-El directori `data/run/` conté `guide.json` (els set dies següents amb les sessions que les fonts
-hagin publicat) i `telegram-preview.txt` (la selecció futura).
-Per configurar TMDb i Telegram pots partir de `.env.example`. L’execució
-programada descarrega `title.ratings.tsv.gz`, `title.basics.tsv.gz` i
-`title.akas.tsv.gz` del [dataset no comercial d’IMDb](https://developer.imdb.com/non-commercial-datasets/).
-Si falta un fitxer, continua amb les identificacions i fonts disponibles.
-Els fitxers ocupen aproximadament 770 MB en total, no es pugen com a artefactes
-i no s’han de publicar. Per verificar la generació sense xarxa, afegeix
-`--ratings-data /ruta/privada` a l’ordre amb `--from-snapshot`.
+`--ratings-data` apunta a una carpeta amb `title.ratings.tsv.gz`,
+`title.basics.tsv.gz` i `title.akas.tsv.gz` d’IMDb (uns 770 MB en total). Sense
+aquesta carpeta, la guia es genera igualment però sense notes ni durades
+d’IMDb. La sortida és `guide.json` (la cartellera dels set dies) i
+`telegram-preview.txt` (el resum).
 
-Information courtesy of [IMDb](https://www.imdb.com) (https://www.imdb.com). Used with permission.
-
-## Execució i desplegament
-
-GitHub Actions està configurat per generar les dades **cada dia a les 8:00
-(hora de Barcelona)**. Només s’intenta enviar a Telegram el dilluns i el
-dijous programats. Una execució manual és una previsualització si no es marca
-`send`. Un PR sempre fa una prova local sense secrets ni enviaments. Els
-secrets existents són `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` i
+Per configurar TMDb i Telegram en local pots partir de `.env.example`. A GitHub
+Actions els secrets són `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` i
 `TMDB_API_KEY`.
 
-La web de `web/` consumeix `guide.json` al mateix directori. Pots preparar-la amb
-`python scripts/package_web.py --guide data/run/guide.json --output data/run/site`.
-Allotja el directori resultant i sincronitza-hi `guide.json` a cada execució diària; fes-ho
-en un destí privat si hi inclous notes d’ús personal. El repositori **no**
-publica dades personals o amb llicència limitada a GitHub Pages automàticament.
+### Canviar el codi que fa servir l’app
+
+El workflow `private-guide.yml` executa el generador d’una **revisió fixa**,
+indicada a `GENERATOR_REF`. Un canvi a `main` no arriba a l’app fins que
+s’actualitza aquest valor. Abans de canviar-lo, comprova que la revisió nova
+passa les mateixes comprovacions que el workflow:
+
+```sh
+python scripts/snapshot_resilience.py --check-generator src/main.py
+python scripts/snapshot_resilience.py --check-guide /tmp/butaca/guide.json
+python scripts/publish_private_guide.py --guide /tmp/butaca/guide.json --validate-only
+```
+
+La carpeta `web/` conté una versió de la web que es pot allotjar pel teu compte
+(`python scripts/package_web.py --guide guide.json --output site`). L’app que es
+fa servir al mòbil és la de ChatGPT Sites, que té el seu propi codi.
