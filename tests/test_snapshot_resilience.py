@@ -162,3 +162,18 @@ def test_generator_diagnostics_only_emit_fixed_messages(tmp_path, monkeypatch, c
     ]
     assert capsys.readouterr().out.splitlines() == messages
     assert summary.read_text().splitlines() == [f"- {message}" for message in messages]
+
+def test_balmes_aggregator_only_day_remains_partial_and_retains_ticket(guide):
+    film = guide["films"][0]
+    film["links"] = {"imdb": {"exact": True, "url": "https://www.imdb.com/title/tt37304295/"}}
+    original = film["sessions"][0]
+    film["sessions"] = [{**original, "url": "https://www.moobycinemas.com/balmes",
+                         "source": "CarteleraCines.es", "room": None, "language": "V.O.S.E."}]
+    guide["coverage"] = {"Mooby Balmes": {"status": "partial", "last_published_day": "2026-12-19", "verified_at": None}}
+    official = {**original, "room": "SALA 06", "language": "VOSE"}
+    previous = {"as_of": PREVIOUS, "films": [{**film, "sessions": [official]}]}
+    result = MOD.restore(MOD.summarize(guide), previous)
+    assert result["coverage_by_day"]["Mooby Balmes"]["2026-12-19"] == "failed"
+    assert result["films"][0]["sessions"] == [{**official, "last_verified_at": PREVIOUS, "stale": True}]
+    assert result["cinemas"]["Mooby Balmes"] == 1
+    assert "Mooby Balmes" in result["unavailable"]

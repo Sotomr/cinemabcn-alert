@@ -67,6 +67,7 @@ def restore(current, previous):
         daily = coverage_by_day(current)[0]
     prior_coverage = previous.get("coverage") or {}
     carried = collections.Counter()
+    replaced = collections.Counter()
     existing_by_id = {f.get("links", {}).get("imdb", {}).get("url"): f for f in current["films"]
                       if f.get("links", {}).get("imdb", {}).get("exact")}
     for film in previous["films"]:
@@ -90,11 +91,28 @@ def restore(current, previous):
             identity = film.get("links", {}).get("imdb", {})
             same = existing_by_id.get(identity.get("url")) if identity.get("exact") else None
             if same:
+                # The provisional fallback can lack ticket/room detail. Prefer
+                # a recently verified first-party row when the same exact film
+                # and time agree, without duplicating it or suppressing rooms.
+                for s in retained:
+                    if s["cinema"] != "Mooby Balmes":
+                        continue
+                    compatible = [r for r in same["sessions"] if
+                                  r["cinema"] == s["cinema"] and
+                                  as_datetime(r["at"]) == as_datetime(s["at"]) and
+                                  not official(r) and
+                                  (not r.get("room") or r.get("room") == s.get("room")) and
+                                  (not r.get("language") or not s.get("language") or
+                                   re.sub(r"\W", "", r["language"]).casefold() ==
+                                   re.sub(r"\W", "", s["language"]).casefold())]
+                    if len(compatible) == 1:
+                        same["sessions"].remove(compatible[0])
+                        replaced[s["cinema"]] += 1
                 same["sessions"].extend(retained)
             else:
                 current["films"].append({**film, "sessions": retained})
     for cinema, count in carried.items():
-        current["cinemas"][cinema] += count
+        current["cinemas"][cinema] += count - replaced[cinema]
         current["unavailable"][cinema] = "horaris sense verificar ara; passis de l’última consulta oficial"
     return current
 
@@ -102,6 +120,7 @@ def restore(current, previous):
 def coverage_by_day(guide):
     future = collections.Counter()
     observed = collections.defaultdict(set)
+    first_party_days = collections.defaultdict(set)
     now = as_datetime(guide["as_of"])
     end = as_datetime(guide["before"])
     for film in guide["films"]:
@@ -111,6 +130,8 @@ def coverage_by_day(guide):
                 continue
             day = at.astimezone(MADRID).date()
             observed[s["cinema"]].add(day)
+            if official(s):
+                first_party_days[s["cinema"]].add(day)
             if at >= now:
                 future[s["cinema"], day.isoformat()] += 1
 
@@ -129,7 +150,10 @@ def coverage_by_day(guide):
         statuses = {}
         for day in days:
             if day in observed[cinema]:
-                state = "verified"
+                # Balmes fallback data remains visible, but if the official
+                # source failed this is not a verified day.
+                state = ("failed" if cinema == "Mooby Balmes" and status == "partial"
+                         and day not in first_party_days[cinema] else "verified")
             elif status in FAILED:
                 state = "failed"
             elif (last_day is not None and day > last_day) or status == "unpublished":

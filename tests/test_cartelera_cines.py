@@ -74,3 +74,14 @@ def test_fetch_handles_non_success_no_retry_or_redirect(monkeypatch):
     monkeypatch.setattr("scrapers.cartelera_cines.requests.post", fake_post)
     with pytest.raises(RuntimeError, match="HTTP 429"):
         CarteleraCinesScraper("Verdi").fetch()
+
+def test_keeps_metadata_for_safe_identity_resolution():
+    item = payload([row("2026-12-10 21:00:00")], 16750134, "balmes-multicines")
+    body = json.loads(item["result"]["content"][0]["text"])
+    body["data"]["peliculas"][0].update(titulo="Fatherland", duracion=82,
+        fecha_estreno="2026-12-02", directores_texto="Paweł Pawlikowski")
+    item["result"]["content"][0]["text"] = json.dumps(body)
+    film, = parse(item, "Mooby Balmes")
+    assert film.runtime_minutes == 82
+    assert film._source_release_year == 2026
+    assert film._source_directors == ("Paweł Pawlikowski",)

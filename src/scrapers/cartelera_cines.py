@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 import requests
 
-from models import Film, Show
+from models import Film, Show, positive_minutes
 from scrapers.base import BaseScraper
 
 MCP_URL = "https://www.carteleracines.es/mcp_server.php"
@@ -113,7 +113,8 @@ class CarteleraCinesScraper(BaseScraper):
             if unique:
                 shows = sorted(unique.values(), key=lambda show: show.datetime)
                 url = (shows[0].ticket_url if len(shows) == 1 else None) or self.url
-                film = Film(self.cinema_name, title, url, SOURCE, shows)
+                film = Film(self.cinema_name, title, url, SOURCE, shows,
+                            runtime_minutes=positive_minutes(listing.get("duracion")))
                 # The local release date may not be the original production year.
                 # Preserve it only as a fallback search hint, never as IMDb authority.
                 try:

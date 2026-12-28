@@ -153,3 +153,22 @@ def test_legacy_expanded_programme_keeps_its_own_listing_and_session_name():
     assert regular_item["score"] == 8.0 and regular_item["links"]["imdb"]["exact"]
     assert expanded_item["title"] == expanded_item["sessions"][0]["title"] == EXPANDED_ERNEST
     assert expanded_item["score"] is None and not expanded_item["links"]["imdb"]["exact"]
+
+def test_fallback_same_title_uses_exact_year_and_runtime_only_when_unique(tmp_path):
+    from imdb_identity import match_imdb_ids
+    basics = tmp_path / "basics.tsv"
+    akas = tmp_path / "akas.tsv"
+    basics.write_text("tconst\ttitleType\tprimaryTitle\toriginalTitle\tisAdult\tstartYear\truntimeMinutes\n"
+        "tt1111111\tmovie\tFatherland\tFatherland\t0\t1994\t106\n"
+        "tt37304295\tmovie\tFatherland\tFatherland\t0\t2026\t82\n"
+        "tt3333333\tmovie\tFatherland\tFatherland\t0\t2026\t90\n")
+    akas.write_text("titleId\ttitle\tregion\tlanguage\tisOriginalTitle\n")
+    f = screening("Fatherland", "Mooby Balmes", runtime_minutes=82)
+    f._source_release_year = 2026
+    f._source_directors = ("Paweł Pawlikowski",)
+    assert match_imdb_ids([f], basics, akas) == {id(f): "tt37304295"}
+    f.runtime_minutes = 81
+    assert not match_imdb_ids([f], basics, akas)
+    f.runtime_minutes = 82
+    f._source_directors = ()
+    assert not match_imdb_ids([f], basics, akas)

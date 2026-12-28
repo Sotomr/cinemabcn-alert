@@ -150,3 +150,12 @@ def test_supplement_fills_gaps_without_replacing_official_details():
     assert merged[0].shows[0].language == "VOSE"
     assert len(merged[1].shows) == 2
     assert len(fallback.shows) == 3
+
+def test_balmes_first_party_day_wins_over_conflicting_aggregator():
+    from models import Show
+    from scrapers.merged import merge_venue_films
+    primary = Film("Mooby Balmes", "Fatherland", "", "official", [Show("20261228 18:20")])
+    fallback = Film("Mooby Balmes", "Fatherland", "", "CarteleraCines.es", [
+        Show("20261228 18:20"), Show("20261228 20:30"), Show("20261229 18:20")])
+    actual = merge_venue_films([primary], [fallback], authoritative_venues=frozenset({"Mooby Balmes"}))
+    assert [s.datetime for f in actual for s in f.shows] == ["20261228 18:20", "20261229 18:20"]

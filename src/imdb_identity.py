@@ -155,6 +155,7 @@ def match_imdb_ids(
     aliases: dict[str,set[str]] = defaultdict(set)
     candidates: dict[str,dict[str,int|None]] = defaultdict(dict)
     found_runtimes = {}
+    candidate_runtimes = {}
     try:
         for ident,title,region,language,is_original in _rows(akas,("titleId","title","region","language","isOriginalTitle")):
             if region not in _FAST_ALIASES or (region=="\\N" and language not in {"ca","es"} and is_original!="1"):
@@ -172,6 +173,8 @@ def match_imdb_ids(
                 if len(title) <= max_title and (key := title_key(title)) in requested:
                     keys.add(key)
             if keys:
+                if minutes := positive_minutes(runtime):
+                    candidate_runtimes[ident] = minutes
                 if runtimes is not None and (minutes := positive_minutes(runtime)):
                     found_runtimes[ident] = minutes
                 release = int(year) if re.fullmatch(r"[0-9]{4}",year) else None
@@ -190,10 +193,27 @@ def match_imdb_ids(
             for key in keys
         ]
         hits = [values for values in matches if values]
-        if hits and len(unique := set.intersection(*hits))==1:
+        if not hits:
+            continue
+        unique = set.intersection(*hits)
+        film = by_identity[film_id]
+        if len(unique) > 1 and year is None:
+            # Local release year alone is not production identity. Require a
+            # second exact source attribute (published runtime), and a named
+            # director in the source, before narrowing same-title candidates.
+            local_year = getattr(film, "_source_release_year", None)
+            minutes = positive_minutes(film.runtime_minutes)
+            directors = getattr(film, "_source_directors", ())
+            if isinstance(local_year, int) and minutes and directors:
+                releases = {ident: release for key in keys for ident, release in candidates[key].items()}
+                matches = {ident for ident in unique
+                           if releases.get(ident) == local_year and candidate_runtimes.get(ident) == minutes}
+                if len(matches) == 1:
+                    unique = matches
+        if len(unique) == 1:
             result[film_id] = next(iter(unique))
-        elif hits:
-            by_identity[film_id]._imdb_identity_ambiguous = True
+        else:
+            film._imdb_identity_ambiguous = True
     if runtimes is not None:
         for ident in known_ids | set(result.values()):
             if ident in found_runtimes:

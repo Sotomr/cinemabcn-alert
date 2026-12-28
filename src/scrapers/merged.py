@@ -31,14 +31,16 @@ def _show_matches(primary: Show, other: Show) -> bool:
     ))
 
 
-def merge_venue_films(official: list[Film], supplemental: list[Film]) -> list[Film]:
+def merge_venue_films(official: list[Film], supplemental: list[Film], *, authoritative_venues: frozenset[str] = frozenset()) -> list[Film]:
     """Keep distinct showings and use first-party details for the common ones."""
     now = datetime.now(MADRID)
     by_time = defaultdict(list)
+    official_days = set()
     for film in official:
         for show in film.shows:
             if stamp := session_time(show.datetime, now):
                 by_time[film.cinema, stamp].append((film, show))
+                official_days.add((film.cinema, stamp.date()))
 
     merged = list(official)
     for film in supplemental:
@@ -60,6 +62,12 @@ def merge_venue_films(official: list[Film], supplemental: list[Film]) -> list[Fi
                 if primary.runtime_minutes is None:
                     primary.runtime_minutes = film.runtime_minutes
             if not matches:
+                # A dated first-party programme is authoritative. Aggregators
+                # may still fill dates not yet published by the cinema, but
+                # must not add conflicting showtimes to an official day.
+                if (film.cinema in authoritative_venues and stamp is not None
+                        and (film.cinema, stamp.date()) in official_days):
+                    continue
                 unmatched.append(show)
         if unmatched:
             remaining = copy(film)

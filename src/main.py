@@ -123,6 +123,7 @@ def main() -> int:
     supplemental = [CarteleraCinesScraper(cinema, **options) for cinema in ("Verdi", "Mooby Balmes")]
     configured = [s.cinema_name for s in scrapers]
     fetched_at = {}
+    primary_at = {}
     films: list[Film] = []
     if args.from_snapshot:
         snapshot = load_snapshot(args.from_snapshot)
@@ -138,8 +139,10 @@ def main() -> int:
         for i, (name, result, stamp) in enumerate(results):
             if name not in fetched_at or (stamp and stamp > (fetched_at[name] or "")):
                 fetched_at[name] = stamp
+            if i < len(scrapers) and result:
+                primary_at[name] = stamp
             (films if i < len(scrapers) else additional).extend(result)
-        films = merge_venue_films(films, additional)
+        films = merge_venue_films(films, additional, authoritative_venues=frozenset({"Mooby Balmes"}))
     target = [f for f in films if any(
         t is not None and week_start <= t < week_end
         for t in (session_time(s.datetime, now) for s in f.shows)
@@ -157,9 +160,18 @@ def main() -> int:
         enrich_films_with_external_ratings(target, data_dir=ratings_data, resolve_ids=False)
 
     coverage = _coverage(films, fetched_at, now)
+    # A successful aggregator query is not proof of first-party freshness.
+    # Preserve discoverable fallback sessions but mark the distinction.
+    if not args.from_snapshot and "Mooby Balmes" in coverage:
+        balmes = coverage["Mooby Balmes"]
+        fallback_present = any(f.cinema == "Mooby Balmes" and
+                               f.source_section == "CarteleraCines.es" for f in target)
+        if balmes["status"] == "verified" and (fallback_present or "Mooby Balmes" not in primary_at):
+            balmes["status"] = "partial"
+            balmes["verified_at"] = primary_at.get("Mooby Balmes")
     unavailable = {
         name: "sense horaris vigents al snapshot" if args.from_snapshot else UNVERIFIED
-        for name, entry in coverage.items() if entry["status"] == "unverified"
+        for name, entry in coverage.items() if entry["status"] in {"unverified", "partial"}
     }
     guide = build_guide(
         films, unavailable, configured, now, complete_week=True,
