@@ -22,7 +22,7 @@ permissions:
 env:
   PRIVATE_GUIDE_REPO: Sotomr/butaca-bcn-guide
   # The generator is deployed separately from the publication controls at github.sha.
-  GENERATOR_REF: aaef0debeb2e9ccc33ed74996aeede2b9bd36d58
+  GENERATOR_REF: 01bb9bccf8ca477e1b7b5f96c27644850e85f7b4
 
 concurrency:
   group: butaca-private-guide
