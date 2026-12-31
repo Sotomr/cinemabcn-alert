@@ -30,7 +30,7 @@ concurrency:
 
 jobs:
   guide:
-    if: github.repository == 'Sotomr/cinemabcn-alert' && github.ref == 'refs/heads/main'
+    if: github.repository_id == '1187919368' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -71,7 +71,6 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         if: steps.slot.outputs.needed != 'false'
         with:
-          repository: Sotomr/cinemabcn-alert
           ref: ${{ env.GENERATOR_REF }}
           path: generator
           persist-credentials: false
