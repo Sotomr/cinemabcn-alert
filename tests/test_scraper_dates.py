@@ -1,11 +1,14 @@
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 from bs4 import BeautifulSoup
 
+from models import Film, Show
 from scrapers.filmoteca import FilmotecaScraper, _detail_language
 from scrapers.girona import GironaScraper
 from scrapers.malda import _parse_malda_sessions
 from scrapers.renoir import RenoirScraper
+from scrapers.zumzeig import _read_upcoming_details
 
 
 def test_filmoteca_uses_header_month_and_scopes_the_subtitle():
@@ -92,3 +95,19 @@ def test_girona_preserves_published_year_and_group_version():
     assert [(show.datetime, show.language) for show in film.shows] == [
         ("2026-12-31T22:00:00+01:00", "VOE"), ("2027-01-01T00:30:00+01:00", "Doblada"),
     ]
+
+
+def test_zumzeig_reads_original_title_after_runtime(monkeypatch):
+    detail = BeautifulSoup("""
+    <div class="rowcontent">
+      <p>Duración: 103 min</p>
+      <p>Título original: Succederà questa notte</p>
+    </div>
+    """, "lxml")
+    monkeypatch.setattr("scrapers.zumzeig.fetch_soup", lambda *args, **kwargs: detail)
+    date_key = datetime.now(ZoneInfo("Europe/Madrid")).strftime("%Y%m%d")
+    base = "https://zumzeigcine.coop/"
+    film = Film("Zumzeig", "Sucederá esta noche", base + "es/cine/films/example", "calendari",
+                [Show(f"{date_key} 20:30")])
+    _read_upcoming_details([film], base)
+    assert film.runtime_minutes == 103 and film.labels == ["Succederà questa notte"]

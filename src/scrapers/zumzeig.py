@@ -101,9 +101,12 @@ def _read_upcoming_details(films: List[Film], base: str) -> None:
             # Some details omit closing paragraph tags. Read only this paragraph's text.
             raw = " ".join(element.find_all(string=True, recursive=False))
             label, _, value = raw.partition(":")
-            if label.strip().casefold() in {"durada", "duración"}:
-                film.runtime_minutes = minutes_from_text(value)
-                break
+            label, value = label.strip().casefold(), value.strip()
+            if label in {"durada", "duración"}:
+                film.runtime_minutes = film.runtime_minutes or minutes_from_text(value)
+            elif label in {"títol original", "título original"} and value:
+                if value.casefold() != film.title.casefold() and value not in film.labels:
+                    film.labels.append(value)
 
 
 def _parse_calendar(soup, base_url: str) -> List[Film]:

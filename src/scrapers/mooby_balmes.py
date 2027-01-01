@@ -199,13 +199,16 @@ class MoobyBalmesScraper(BaseScraper):
             heading = card.select_one("h2") if card else None
             key = imdb or film_title_dedupe_key(title)
             if key not in merged:
+                display_title = heading.get_text(" ", strip=True) if heading else title
+                source_name, _ = split_screening_version(str(ev.get("name") or "").strip())
                 merged[key] = Film(
                     cinema=self.cinema_name,
-                    title=heading.get_text(" ", strip=True) if heading else title,
+                    title=display_title,
                     url=_event_source_url(ev.get("url") or ev.get("slug") or (card["href"] if card else None), url),
                     source_section="moobycinemas-embed",
                     imdb_id=imdb,
                     runtime_minutes=published_runtime(card) if card else positive_minutes(ev.get("runtime_minutes")),
+                    labels=[source_name] if source_name and source_name.casefold() != display_title.casefold() else [],
                 )
                 merged[key]._source_titles = (title, str(ev.get("name") or ""))
             film = merged[key]

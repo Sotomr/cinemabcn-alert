@@ -9,7 +9,7 @@ from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 
 from models import Film
-from imdb_identity import film_identity_hint, title_key
+from imdb_identity import film_identity_hint, source_original_titles, title_key
 from notifier import TELEGRAM_MAX
 from ratings import SCORE_WEIGHTS, imdb_id, is_composite_programme, rating_summary
 from tmdb_ratings import valid_artwork_path
@@ -142,6 +142,10 @@ def build_guide(
             runtime_priorities[key] = film._runtime_priority
         if item["title"] != title and title not in item["aliases"]:
             item["aliases"].append(title)
+        if imdb_id(film):
+            for name in source_original_titles(film):
+                if title_key(name) != title_key(item["title"]) and name not in item["aliases"]:
+                    item["aliases"].append(name)
         if not item["year"] and year:
             item["year"] = year
         if film.cinema == "Filmoteca" and len(film_identity_hint(film)[0]) > 1:

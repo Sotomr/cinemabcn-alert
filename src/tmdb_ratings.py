@@ -12,7 +12,7 @@ from typing import Dict, Optional
 
 import requests
 
-from imdb_identity import film_identity_hint, title_key
+from imdb_identity import film_identity_hint, source_original_titles, title_key
 from models import Film, positive_minutes
 from ratings import imdb_id, is_composite_programme, set_tmdb_score
 from utils import DEFAULT_HEADERS
@@ -53,7 +53,7 @@ def sort_films_for_tmdb_priority(films: list[Film], tz_name: str) -> list[Film]:
     )
 
 # Nueva versión de caché si cambian criterios de confianza (evita notas viejas ★ 0.0)
-_CACHE_FILENAME = "tmdb_cache_v13.json"
+_CACHE_FILENAME = "tmdb_cache_v14.json"
 _MIN_VOTES = 10
 _PROJECTION = re.compile(r"\(\s*(?:proyecci[oó]n|projecci[oó])\b[^)]*\)", re.IGNORECASE)
 _SOURCE_YEAR = re.compile(r"[\[(](?:[^)\]]+,\s*)?((?:18|19|20)[0-9]{2})\s*[)\]]")
@@ -122,15 +122,15 @@ def _normalize_for_match(s: str) -> str:
     return s
 
 
-def _search_titles(title: str) -> tuple[tuple[str, ...], int | None]:
-    # Phenomena lists the original title after the projection note.
+def _search_titles(title: str, original_titles: tuple[str, ...] = ()) -> tuple[tuple[str, ...], int | None]:
+    # Older snapshots may still have the original title after the projection note.
     main, *aliases = _PROJECTION.split(title, maxsplit=1)
     year = _SOURCE_YEAR.search(main)
     titles: dict[str, str] = {}
-    for raw in (main, *aliases):
+    for raw in (*original_titles, main, *aliases):
         clean = _clean_title_for_search(raw)
         if len(clean) >= 2:
-            titles.setdefault(_normalize_for_match(clean), clean)
+            titles.setdefault(title_key(clean), clean)
     return tuple(titles.values()), int(year[1]) if year else None
 
 
@@ -226,13 +226,18 @@ def _save_cache(path: Path, cache: Dict[str, dict]) -> None:
 
 
 def _search_movie(
-    api_key: str, title: str, *, release_year: int | None = None, delay_s: float = 0.12
+    api_key: str, title: str, *, release_year: int | None = None,
+    original_titles: tuple[str, ...] = (), delay_s: float = 0.12,
 ) -> Optional[dict]:
     if is_composite_programme(title):
         return None
-    queries, source_year = _search_titles(title)
+    queries, source_year = _search_titles(title, original_titles)
     year = release_year or source_year
-    keys = {key for query in queries if (key := title_key(query)) and (year or len(key) >= 4)}
+    original_keys = {title_key(_clean_title_for_search(name)) for name in original_titles}
+    keys = {
+        key for query in queries if (key := title_key(query))
+        and (year or len(key) >= 4) and (not original_keys or key in original_keys)
+    }
     if not keys:
         return None
     pool: dict[int, tuple[int, dict]] = {}
@@ -244,6 +249,8 @@ def _search_movie(
             data = response.json()
             # A truncated unqualified search cannot establish a unique work.
             if (data.get("total_pages") or 0) > 1:
+                if original_keys and title_key(query) not in keys:
+                    continue
                 if not year:
                     return None
                 params["primary_release_year"] = year
@@ -373,7 +380,8 @@ def enrich_films_with_ratings(
             continue
         expected = imdb_id(film)
         _, release_year = film_identity_hint(film)
-        queries, source_year = _search_titles(film.title)
+        originals = source_original_titles(film)
+        queries, source_year = _search_titles(film.title, originals)
         release_year = release_year or source_year
         directors = {title_key(n) for n in getattr(film, "_source_directors", ()) if title_key(n)}
         local_year = getattr(film, "_source_release_year", None) if directors else None
@@ -381,7 +389,7 @@ def enrich_films_with_ratings(
             continue
         key = f"id:{expected}" if expected else (
             f"title:{'|'.join(map(title_key, queries))}:{release_year or local_year or ''}"
-            f":{','.join(sorted(directors))}"
+            f":{','.join(sorted(directors))}:{'|'.join(map(title_key, originals))}"
         )
         stored = cache.get(key)
         try:
@@ -390,10 +398,11 @@ def enrich_films_with_ratings(
                     continue
                 attempts += 1
                 match = _find_movie(api_key, expected) if expected else _search_movie(
-                    api_key, film.title, release_year=release_year or local_year, delay_s=delay_s,
+                    api_key, film.title, release_year=release_year or local_year,
+                    original_titles=originals, delay_s=delay_s,
                 )
                 if not match and local_year and not release_year and not expected:
-                    match = _search_movie(api_key, film.title, delay_s=delay_s)
+                    match = _search_movie(api_key, film.title, original_titles=originals, delay_s=delay_s)
                 if not match:
                     cache[key] = {}
                     dirty = True

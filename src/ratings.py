@@ -137,24 +137,23 @@ def identify_films_with_imdb(
     imdb_akas_path: Path | None = None,
 ) -> set[str]:
     films = list(films)
-    unresolved = []
+    eligible = []
     known_ids = set()
     for film in films:
         if is_composite_programme(film.title):
             continue
+        eligible.append(film)
         if identity := imdb_id(film):
             film.imdb_id = identity
             known_ids.add(identity)
-        else:
-            unresolved.append(film)
     runtimes = {}
     external_ids = match_imdb_ids(
-        unresolved,
+        eligible,
         imdb_basics_path or data_dir / "title.basics.tsv.gz",
         imdb_akas_path or data_dir / "title.akas.tsv.gz",
         known_ids=known_ids, runtimes=runtimes,
     )
-    for film in unresolved:
+    for film in eligible:
         if id(film) in external_ids:
             film.imdb_id = external_ids[id(film)]
     for film in films:

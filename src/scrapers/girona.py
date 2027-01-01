@@ -1,12 +1,16 @@
 """Public, dated screenings for the Carrer de Girona cinema in Barcelona."""
 from __future__ import annotations
 
+import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
+from urllib.parse import urljoin
 from zoneinfo import ZoneInfo
 
 import requests
 from bs4 import BeautifulSoup
+from imdb_identity import title_key
 from models import Film, Show
 from utils import screening_language, split_screening_version
 
@@ -21,6 +25,31 @@ DAY = re.compile(r"([a-záéíóú]+), (\d{1,2}) de ([a-z]+)(?: de (\d{4}))?", r
 ROW = re.compile(r"(\d{2}):(\d{2})\s*·\s*")
 
 
+def _apply_movie_detail(film: Film, url: str, body: bytes) -> None:
+    soup = BeautifulSoup(body, "html.parser")
+    for script in soup.select('script[type="application/ld+json"]'):
+        try:
+            data = json.loads(script.get_text())
+        except ValueError:
+            continue
+        graph = data.get("@graph") if isinstance(data, dict) else None
+        if not isinstance(graph, list):
+            continue
+        for movie in graph:
+            if not isinstance(movie, dict) or movie.get("@type") != "Movie" or movie.get("url") != url:
+                continue
+            name = movie.get("name")
+            if not isinstance(name, str) or title_key(name) != title_key(film.title):
+                continue
+            year = movie.get("dateCreated")
+            if isinstance(year, str) and re.fullmatch(r"(?:18|19|20)[0-9]{2}", year):
+                film.release_year = int(year)
+            duration = movie.get("duration")
+            if isinstance(duration, str) and (minutes := re.fullmatch(r"PT([0-9]{1,3})M", duration)):
+                film.set_runtime(minutes[1], source="cinema")
+            return
+
+
 class GironaScraper(BaseScraper):
     cinema_name = "Cinemes Girona"
 
@@ -33,9 +62,26 @@ class GironaScraper(BaseScraper):
         response = requests.get(SOURCE_URL, timeout=(5, 10), allow_redirects=False)
         if response.status_code != 200:
             raise RuntimeError(f"RE:CINE: HTTP {response.status_code}")
-        return self.parse(response.content, start, end)
+        movies = self._parse_listings(response.content, start, end)
+
+        def fill_detail(item: tuple[str, Film]) -> None:
+            href, film = item
+            url = urljoin(SOURCE_URL, href)
+            try:
+                detail = requests.get(url, timeout=(3, 5), allow_redirects=False)
+            except requests.RequestException:
+                return
+            if detail.status_code == 200:
+                _apply_movie_detail(film, url, detail.content)
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(fill_detail, movies.items()))
+        return list(movies.values())
 
     def parse(self, body: bytes | str, start: date, end: date) -> list[Film]:
+        return list(self._parse_listings(body, start, end).values())
+
+    def _parse_listings(self, body: bytes | str, start: date, end: date) -> dict[str, Film]:
         if not 0 <= (end - start).days <= 6:
             raise ValueError("Expected a window of one to seven days")
         soup = BeautifulSoup(body, "html.parser")
@@ -86,4 +132,4 @@ class GironaScraper(BaseScraper):
             raise ValueError("RE:CINE: no dated Cinemes Girona screenings")
         for film in movies.values():
             film.shows.sort(key=lambda show: show.datetime)
-        return list(movies.values())
+        return movies

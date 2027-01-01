@@ -86,6 +86,8 @@ class VerdiScraper(BaseScraper):
                 if label.get_text(strip=True).casefold() in {"títol original", "título original"}:
                     if value := label.find_next_sibling("dd"):
                         original = value.get_text(" ", strip=True)
+                        if original:
+                            film.labels.append(original)
                         film._source_titles = (original, f"{title} ({original})")
                     break
             return film

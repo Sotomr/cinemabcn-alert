@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from imdb_identity import film_identity_hint, match_imdb_ids
 from models import Film, Show
 from ratings import enrich_films_with_external_ratings
 from tmdb_ratings import _search_movie, enrich_films_with_ratings, pick_best_tmdb_search_result
@@ -106,6 +107,133 @@ def test_original_title_is_a_search_query_and_a_match_alias(monkeypatch):
     assert _search_movie("test", THE_SHINING, delay_s=0) == shining
 
 
+def imdb_catalog(tmp_path, rows, aliases=(), transliterations=()):
+    basics = tmp_path / "basics.tsv"
+    akas = tmp_path / "akas.tsv"
+    basics.write_text(
+        "tconst\ttitleType\tprimaryTitle\toriginalTitle\tisAdult\tstartYear\truntimeMinutes\n"
+        + "".join(f"{ident}\t{kind}\t{title}\t{original}\t0\t{year}\t{runtime}\n"
+                   for ident, kind, title, original, year, runtime in rows),
+        encoding="utf-8",
+    )
+    akas.write_text(
+        "titleId\ttitle\tregion\tlanguage\tisOriginalTitle\tattributes\n"
+        + "".join(f"{ident}\t{title}\tES\tes\t0\t\\N\n" for ident, title in aliases)
+        + "".join(f"{ident}\t{title}\tMX\t\\N\t0\ttransliterated title\n"
+                  for ident, title in transliterations),
+        encoding="utf-8",
+    )
+    return basics, akas
+
+
+@pytest.mark.parametrize(("title", "original", "primary", "alias", "identity", "year", "runtime"), [
+    ("Origen", "Inception", "Inception", "Origen", "tt1375666", 2010, 148),
+    ("Días del cielo", "Days of Heaven", "Days of Heaven", None, "tt0077405", 1978, 94),
+    ("Paprika", "Papurika", "Paprika", None, "tt0851578", 2006, 90),
+    ("Old Boy", "Oldeuboi", "Oldboy", None, "tt0364569", 2003, 120),
+])
+def test_phenomena_original_title_resolves_ambiguous_local_title(
+    tmp_path, title, original, primary, alias, identity, year, runtime,
+):
+    basics, akas = imdb_catalog(tmp_path, [
+        (identity, "movie", primary, "Paprika" if original == "Papurika" else original, year, runtime),
+        ("tt1111111", "short", title, title, 2020, 13),
+        ("tt2222222", "movie", title, title, 1980, 99),
+    ], [(identity, alias)] if alias else [], [(identity, original)] if original == "Papurika" else [])
+    film = screening(title, cinema="Phenomena", labels=[original])
+    assert len(film_identity_hint(film)[0]) == 2
+    runtimes = {}
+    assert match_imdb_ids([film], basics, akas, runtimes=runtimes) == {id(film): identity}
+    assert runtimes == {identity: runtime}
+
+
+def test_phenomena_original_namesakes_need_evidence(tmp_path):
+    basics, akas = imdb_catalog(tmp_path, [
+        ("tt1375666", "movie", "Inception", "Inception", 2010, 148),
+        ("tt7321322", "short", "Inception", "Inception", 2014, 11),
+        ("tt1111111", "short", "Origen", "Origen", 2020, 13),
+        ("tt2222222", "movie", "Origen", "Origen", 1980, 99),
+    ])
+    film = screening("Origen", cinema="Phenomena", labels=["Inception"])
+    assert match_imdb_ids([film], basics, akas) == {}
+    assert film._imdb_identity_ambiguous
+    film.release_year = 2010
+    assert match_imdb_ids([film], basics, akas) == {id(film): "tt1375666"}
+
+
+def test_phenomena_production_year_and_runtime_rule_out_a_same_year_short(tmp_path):
+    basics, akas = imdb_catalog(tmp_path, [
+        ("tt0780504", "movie", "Drive", "Drive", 2011, 100),
+        ("tt2072950", "short", "Drive", "Drive", 2011, 23),
+    ])
+    film = screening("Drive", cinema="Phenomena", runtime_minutes=102)
+    film.release_year = 2011
+    assert match_imdb_ids([film], basics, akas) == {id(film): "tt0780504"}
+
+
+def test_guide_groups_catalog_aliases_with_other_cinema_and_source_metadata(tmp_path):
+    basics, akas = imdb_catalog(tmp_path, [
+        ("tt39328391", "movie", "Coward", "Coward", 2026, 127),
+        ("tt2559128", "movie", "Coward", "Coward", 2017, 90),
+        ("tt7701290", "short", "Cobarde", "Cobarde", 2017, 10),
+    ], [("tt39328391", "Cobarde")])
+    with gzip.open(tmp_path / "title.ratings.tsv.gz", "wt", encoding="utf-8") as ratings:
+        ratings.write("tconst\taverageRating\tnumVotes\ntt39328391\t7.1\t100\n")
+    confirmed = screening("Coward", cinema="Cinemes Girona", imdb_id="tt39328391")
+    spanish = screening("Cobarde", cinema="Mooby Balmes", runtime_minutes=120)
+    spanish._source_release_year = 2027
+    bare = screening("Cobarde", cinema="Verdi")
+    assert not match_imdb_ids([confirmed, bare], basics, akas, known_ids={"tt39328391"})
+    assert not match_imdb_ids([spanish], basics, akas)
+    enrich_films_with_external_ratings([confirmed, spanish], data_dir=tmp_path,
+                                       imdb_basics_path=basics, imdb_akas_path=akas)
+    assert confirmed.imdb_id == spanish.imdb_id == "tt39328391"
+    (card,) = guide_for(confirmed, spanish)
+    assert card["title"] == "Coward" and card["aliases"] == ["Cobarde"]
+    assert card["score"] == 7.1 and card["runtime_minutes"] == 127
+    assert {s["cinema"] for s in card["sessions"]} == {"Cinemes Girona", "Mooby Balmes"}
+
+
+def test_shared_source_titles_resolve_a_conflicting_local_namesake(tmp_path):
+    basics, akas = imdb_catalog(tmp_path, [
+        ("tt26735127", "movie", "Jumanji: Open World", "Jumanji: Open World", 2026, 126),
+        ("tt7975244", "movie", "Jumanji: The Next Level", "Jumanji: The Next Level", 2019, 123),
+    ], [("tt7975244", "Jumanji 3")])
+    verdi = screening("Jumanji 3", labels=["Jumanji: Open World"])
+    balmes = screening("Jumanji 3", cinema="Mooby Balmes", imdb_id="tt26735127",
+                       labels=["Jumanji: Open World"])
+    assert not match_imdb_ids([verdi], basics, akas)
+    assert match_imdb_ids([verdi, balmes], basics, akas, known_ids={"tt26735127"}) == {
+        id(verdi): "tt26735127",
+    }
+
+
+def test_tmdb_uses_structured_phenomena_label_without_selecting_local_namesake(monkeypatch, tmp_path):
+    basics, akas = imdb_catalog(tmp_path, [
+        ("tt1111111", "short", "Origen", "Origen", 2020, 13),
+        ("tt2222222", "movie", "Origen", "Origen", 1980, 99),
+    ])
+    inception = movie(1, "Inception", "2010-05-23")
+    namesake = movie(2, "Origen", "2010-05-23")
+    queries = []
+
+    def get(_url, *, params, **kwargs):
+        query = params["query"]
+        queries.append(query)
+        return SearchResponse([inception] if query == "Inception" else [namesake])
+
+    monkeypatch.setattr("tmdb_ratings.requests.get", get)
+    monkeypatch.setattr("tmdb_ratings._movie_detail", lambda *_: {
+        "id": 1, "external_ids": {"imdb_id": "tt1375666"}, "runtime": 148,
+    })
+    film = screening("Origen", cinema="Phenomena", labels=["Inception"])
+    assert not match_imdb_ids([film], basics, akas)
+    assert not getattr(film, "_imdb_identity_ambiguous", False)
+    enrich_films_with_ratings([film], "test", data_dir=tmp_path, delay_s=0)
+    assert queries == ["Inception"] * 3 + ["Origen"] * 3
+    assert film.imdb_id == "tt1375666" and film.runtime_minutes == 148
+
+
 @pytest.mark.parametrize("title", [
     "La libertad | El laberinto",
     "La libertad + El laberinto",
@@ -155,7 +283,6 @@ def test_legacy_expanded_programme_keeps_its_own_listing_and_session_name():
     assert expanded_item["score"] is None and not expanded_item["links"]["imdb"]["exact"]
 
 def test_fallback_same_title_uses_exact_year_and_runtime_only_when_unique(tmp_path):
-    from imdb_identity import match_imdb_ids
     basics = tmp_path / "basics.tsv"
     akas = tmp_path / "akas.tsv"
     basics.write_text("tconst\ttitleType\tprimaryTitle\toriginalTitle\tisAdult\tstartYear\truntimeMinutes\n"

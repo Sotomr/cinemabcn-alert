@@ -201,6 +201,19 @@ def _parse_legacy_links(soup, base_url: str) -> List[Film]:
     return out
 
 
+def _apply_detail(film: Film, detail) -> None:
+    for label in detail.select(".ficha-informacion-etiqueta b"):
+        value = label.find_next_sibling("span")
+        if value is None:
+            continue
+        field = label.get_text(strip=True).rstrip(":").casefold()
+        text = value.get_text(" ", strip=True)
+        if field == "duración":
+            film.runtime_minutes = minutes_from_text(text)
+        elif field == "año" and re.fullmatch(r"(?:18|19|20)[0-9]{2}", text):
+            film.release_year = int(text)
+
+
 class PhenomenaScraper(BaseScraper):
     cinema_name = "Phenomena"
 
@@ -222,7 +235,7 @@ class PhenomenaScraper(BaseScraper):
                 if films:
                     today = datetime.now(ZoneInfo("Europe/Madrid")).date()
                     start, end = today.strftime("%Y%m%d"), (today + timedelta(days=6)).strftime("%Y%m%d")
-                    def fill_runtime(film: Film) -> None:
+                    def fill_detail(film: Film) -> None:
                         if urlsplit(film.url).netloc != urlsplit(base).netloc or not any(
                             start <= show.datetime[:8] <= end for show in film.shows
                         ):
@@ -231,13 +244,9 @@ class PhenomenaScraper(BaseScraper):
                             detail = fetch_soup(film.url, timeout=5, retries=1)
                         except Exception:
                             return
-                        for label in detail.select(".ficha-informacion-etiqueta b"):
-                            if label.get_text(strip=True).rstrip(":").casefold() == "duración":
-                                if value := label.find_next_sibling("span"):
-                                    film.runtime_minutes = minutes_from_text(value.get_text(strip=True))
-                                return
+                        _apply_detail(film, detail)
                     with ThreadPoolExecutor(max_workers=4) as pool:
-                        list(pool.map(fill_runtime, films))
+                        list(pool.map(fill_detail, films))
                     with_shows = sum(1 for f in films if f.shows)
                     logger.info(
                         "Phenomena: %s películas (%s con sesiones) — %s",

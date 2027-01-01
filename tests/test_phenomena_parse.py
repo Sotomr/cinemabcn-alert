@@ -5,7 +5,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from bs4 import BeautifulSoup
 
-from scrapers.phenomena import _parse_experience_cartelera, _parse_shows_from_block
+from models import Film
+from scrapers.phenomena import _apply_detail, _parse_experience_cartelera, _parse_shows_from_block
 
 
 def test_parse_shows_from_block_snippet():
@@ -82,3 +83,14 @@ def test_keeps_original_title_and_screening_metadata_separate():
     assert film.labels == ["Dune: Part Three"]
     assert film.shows[0].language == "VOSE"
     assert film.shows[0].projection_format == "Dolby Atmos, 4K"
+
+
+def test_ficha_reads_only_labeled_year_and_runtime():
+    detail = BeautifulSoup("""
+    <div class="ficha-informacion-etiqueta"><b>Año</b><span>2010</span></div>
+    <div class="ficha-informacion-etiqueta"><b>Duración</b><span>150'</span></div>
+    <div class="ficha-informacion-etiqueta"><b>Director</b><span>Christopher Nolan</span></div>
+    """, "lxml")
+    film = Film("Phenomena", "Origen", "", "cartelera")
+    _apply_detail(film, detail)
+    assert film.release_year == 2010 and film.runtime_minutes == 150
